@@ -28,6 +28,76 @@
 * [All] Internal logging now uses LOG4J api directly (SLF4J dropped from vertigo-libs).
 * [All] Tests now run with JUnit 6 (`junit-jupiter` aggregator).
 
+# from 4.5.0 to 4.6.0
+
+* **[Ui] Stricter update of the view context by the requests : only a form post (POST, PUT, PATCH or DELETE carrying its `CTX`) updates the view context, and only on the fields rendered as editable by the last rendered page.** The `vu:` input components register these fields : the forms built with them need no change. Check in your project :
+  - a link or a GET that sends view context values (`vContext[...]` parameters) is refused (403) : send them with a form post, or read the value as a request parameter (`@RequestParam`, `@PathVariable`) ;
+  - a value posted for a field that the last page does not render as editable (a field filled by your own JavaScript, a field of another mode of the page) is refused (403) : render it with an input component, or with `vu:include-data` and `modifiable="true"` ;
+  - `AbstractVSpringMvcController.initBinder` and `isNewContext` are now `final` : a controller can no longer redefine them ;
+  - in `preInitContext`, publish simple values (`publishRef`) or copies of objects, never a shared instance (the user of the session, an object of a cache) : the view context is a working space updated by the forms.
+* **[Ui] The objects bound from the request outside of the view context (the object parameters of your controllers, with or without `@ModelAttribute`) only bind the fields you allow.** Declare them in the controller, by the name of the model attribute (the name given to `@ModelAttribute`, otherwise the name of its class starting with a lowercase) :
+  ```java
+  @InitBinder("criteria")
+  public void allowCriteriaFields(final WebDataBinder binder) {
+  	binder.setAllowedFields("title", "year");
+  }
+  ```
+  The view context, `@ViewAttribute`, `@RequestParam` and `@PathVariable` parameters are not concerned.
+* **[Ui] The session of a user is kept by a cookie only : the urls of the pages no longer carry the session id (`;jsessionid=...`), from the first page on.** A browser refusing cookies keeps no session. This setting replaces a `<tracking-mode>` declared in the `<session-config>` of your `web.xml`. To also keep the session of a browser that refuses cookies, in its urls, override `getSessionTrackingModes()` in your `AbstractVSpringMvcWebApplicationInitializer` :
+  ```java
+  @Override
+  protected Set<SessionTrackingMode> getSessionTrackingModes() {
+  	return EnumSet.of(SessionTrackingMode.COOKIE, SessionTrackingMode.URL);
+  }
+  ```
+* **[Ui] The autocomplete services return the fields declared by the component, and the id and display fields of the list.** A call of your own JavaScript asking for another field is refused (403), a field the page sends as a protected value (`vu:include-data-protected`) is not searched (empty result). The fields are returned as the page sends them (the label of a `_display`, the formatted value of a `_fmt`). A `vu:chips-autocomplete` with `staticData="false"` sends no list to the page : its `valueField` is the id or the display field of the list.
+* **[Ui] The attributes of a `vu:slot` apply** : `th:if`, `th:unless` and `vu:authz` decide if the slot is given to the component, the other ones (`th:with`...) are evaluated where the slot is inserted. Check the slots carrying `th:unless`, `vu:authz` or other attributes (`th:with`...) : they were ignored.
+
+* **[Account][Ui] The class `@Secured` of the called controller or service applies to the methods it inherits ; a controller or a service inheriting a `@Secured` class is checked.** The closest annotation applies : the method, then the class of the called controller or service, then its parents. A controller inheriting routes from a parent controller gets the authorization of its class on them : give the routes needing another authorization their own `@Secured`.
+* **[Account] A security rule `!=` on a security key with several values for a user is true when the field is none of these values** (it was true when the field differed from one of them).
+* **[Account] The security rules `>` and `>=` on an ENUM dimension include the last value of the dimension** : check the rules written with the former result in mind. A rule selecting no value of the dimension (`>` on its last value, `<` on its first one) gives no access, in the searches and the criteria.
+* **[Account] A search without a user session, or without the authorization of the operation, finds no document** : the filter of `getSearchSecurity` matches nothing.
+
+* [Core] `FileUtil.checkUserFileName` (and the new `FileUtil.isUserFileName`) refuses an empty name, a name starting with `.` and a name holding `:` : if you check the name of a file sent by a user with it, such a name (`.env`, `10:30.pdf`) is now refused.
+* [Core] `FileUtil.copy` leaves no partial file when the copy fails : the file is removed and the error of the copy is thrown.
+
+* [Basics] `FormatterNumber` refuses a number written with an exponent (`3E2`) or with more than 38 digits, for all the numeric types.
+
+* **[Database] An error of the database is shown to the user only through the message written by your code between `<text>` and `</text>`, on the first line of its message** : a `RAISE EXCEPTION '<text>...</text>'` of a PostgreSQL procedure (an `ERRCODE` of the class `P0`, like the default one), an application error of Oracle (20000 to 20999) or of SQL Server (50000 and above). Without `<text>`, an application error of Oracle or SQL Server gives a generic message, a PostgreSQL one is a technical error. The other errors of the database (check or not null constraint, conversion, connection) are technical errors, their detail is in the logs : check your business rules in your services (`VUserException`), or declare them in the model. A too large value, a foreign key and a unique constraint keep their message.
+* [Database] The queries of the `TimeSeriesManager` check their names (letters, digits, `_`, `.` and `-`), their functions (count, first, last, max, mean, median, min, mode, percentile, quantile, spread, stddev, sum) and their times (`now()`, `now() - 1h`, `-1d`, an ISO date) : a query out of these forms is refused (`IllegalArgumentException`).
+* **[DataStore] The sort field of a criteria query on a sql store is a field of the entity** : a sort given by another name (an alias, a computed name) fails ; for another sort, use a task.
+
+* **[DataFactory] The criteria typed by a user are read with the syntax of a search engine : words (with `*`, `?`, `~N`, `^N`), "phrases", groups `( )`, the signs `+ - !`, `AND`, `OR`, `NOT` in upper case ; anything else is searched as a text.** A criteria holds at most 5000 characters (message `DATAFACTORY_SEARCH_QUERY_TOO_LONG`). The search of your screens needs no change. Check in your project :
+  - the tests comparing the built query : the text of a user is now always in a block of its field (`ALL:(Test)` instead of `ALL:Test`), the meaning is the same ;
+  - the query patterns : they are not changed, the syntax of ElasticSearch stays available in them (`_exists_:FIELD`, `AGE:>5`...).
+* **[DataFactory] A `field:value` typed by a user is a filter, added to your query pattern : `+(pattern) +field:(value)`.** It applies to the fields allowed for the user :
+  - with ElasticSearch, the fields of the index ; to restrict them, list them in the param `userRestrictionFields` of `RestClientESSearchServicesPlugin`, or of the ES 7.17 and 5.6 search plugins of vertigo-lts-libs (`userRestrictionFields: "city, year"`, or `""` for none) ;
+  - with a `ListFilterBuilder` you build yourself, the fields given to its `withAllowedFields(...)` (none by default) ;
+  - on another field, `field:value` is a text.
+
+* **[Vega] A login renews the id of the http session.** A web service doing the login renews it. A controller doing the login renews it itself, before the response :
+  ```java
+  request.changeSessionId(); //the session and its content are kept
+  ```
+  A login that does not renew it is logged once as a warning by `SecurityFilter`.
+* **[Vega] The redirect after an authentication is a path of the application.** `AppLoginHandler.doLogin` returns the path to go to, starting with `/`, or `""` for the root of the application, never `null` (an assertion fails) ; another value redirects to the root.
+* **[Vega] The SAML2 authentication needs the param `externalUrl` of its connector** : the public url of your application, used in the urls sent to the identity provider.
+* **[Vega] A web service with `@RequireApiKey` needs the api key handler** : declare the feature `webservices.auth.apiKey` with a non empty param `apiKey`.
+* **[Vega] The web services `/vertigo/...` (components, definitions) need an authenticated user**, except `/vertigo/healthcheck` : a supervision calling them without a session uses `/vertigo/healthcheck`. The config of the node is returned without the values of its params. The user is checked by the security handler (`webservices.security`) : declare it, otherwise these routes stay open.
+* **[Vega] A technical error of a web service (500) returns the message `Internal server error`**, its detail is in the logs. A front or a test reading the text of a 500 reads this message.
+* **[Vega] The health checks of `/healthcheck/complete` and `/vertigo/healthcheck` give the message `KO` for a check that is not green**, its status is kept and its detail is in the logs.
+* **[Vega] The rate limiting of the web services (`webservices.rateLimiting`) counts by session for an authenticated user, by address of the client otherwise (`getRemoteAddr()`).** Behind a proxy, the application must see the address of the client (for instance with `RemoteIpValve` on Tomcat), otherwise the anonymous users share one counter.
+* **[Vega] `RateLimitingManager`** :
+  - the memory store `rateLimiting.mem` has its own param `windowSeconds` (default `300`) : give it the `windowSeconds` of the feature `rateLimiting` ; the limit applies to the whole window ;
+  - an IPv6 address is counted by its /64 prefix : `getBanishments` lists it and `cancelBanishment` takes it in this form (`2001:db8:1:2:0:0:0:0/64`).
+* **[Vega] The url patterns of the filters (`url-no-authentification`, `url-exclude-pattern`...) and the url prefixes of the rate limiting are compared to the path of the request resolved by the servlet container** (decoded, without its `;` params), and a path with a `.` or `..` segment gets a 400. Check your patterns : with a welcome file on Tomcat, the path of `/` is `/index.html`. A filter of your own calling `isUrlMatch(context, requestUri, pattern)` (removed) calls `isUrlMatch(AbstractFilter.getPathInApplication(request), pattern)`.
+* **[Vega][DataModel] A `UID<X>` received in json is an id or an urn of `X`** (another urn gets a 400). `UID.of(urn)` is deprecated : read an urn with `UID.fromURN(urn, MyEntity.class)`, which refuses the urn of another entity, or with `UID.fromURN(urn)` when the entity is not known.
+* [Vega] The web service client (`webservices.proxyclient`) refuses a path param `null`, empty, `.` or `..` before sending.
+* [Vega] Two `CacheControlFilter` (or `HeaderControlFilter`) on urls covering each other : the first one sets the headers, the second one replaces them with `force-override`.
+* [Vega] `CompressionFilter` refuses a compressed request body beyond a compression ratio of 250 or beyond 100 MB once decompressed.
+
+* [Social] The message key `TEMPO_MAIL_ADRESS_MAIL_INVALID` is renamed `TEMPO_MAIL_ADDRESS_MAIL_INVALID` : rename it if your project overrides it.
+
 # from 4.4.1 to 4.5.0
 
 [**Renaming tool**](https://raw.githubusercontent.com/vertigo-io/vertigo-tools/main/migration-tools/update-renaming-tool.xml) _(beta)_ : target `4.4.1 to 4.5.0` (`th:xxxUrl="'@{...}'"` to `th:xxxUrl="@{...}"`, `th:with="x='#{...}'"` to `th:with="x=#{...}"`, the clickable `q-item` holding a button marked, `vu:checkbox-confirm` to `vu:checkbox-inline-edit`, path of the DSFR bundle of vertigo-ui)<br/>

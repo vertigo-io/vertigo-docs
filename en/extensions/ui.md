@@ -42,7 +42,7 @@ Below are the annotations that are used most often:
 - `ViewContext`: Object representing the context of the page. Blank on a GET, it is meant to be populated, retrieved and updated on a POST. It is used to perform the action.
 - `DtListState`: Object representing the display state of a page: sort and pagination.
 - `UiMessageStack`: Object containing the stack of messages of the action: formatting and display errors (constraint and non-null validation), it can be passed to the service and filled with global messages or per-object/per-field error, warning, info or success messages
-- `FileInfoURI`: Allows receiving a file uri. Requires naming the parameter with `@QueryParam`. File URIs are protected in the page (transformed), on the return to the server we do the inverse translation.
+- `FileInfoURI`: Allows receiving a file uri. Requires naming the parameter with `@QueryParam`. File URIs are protected in the page (transformed), on the return to the server we do the inverse translation. The protected reference hides the real identifier of the storage, it gives no right on the file: the service acting on a file (attaching it to an object, removing it) checks the rights of the user.
 - `VFile`: Allows receiving a file. Requires naming the parameter with `@QueryParam`. The file is temporary and must be persisted if needed in a service.
 - `Optional<OtherType>`: Allows supporting optional parameters.
 
@@ -91,6 +91,14 @@ Below are the annotations that are used most often:
 - `getInteger`: Retrieves an Integer from the context
 - `getBoolean`: Retrieves a Boolean from the context
 - `getSelectedFacetValues`: Retrieves the list of facets selected from the UI of the faceted search.
+
+### Update of the context by the requests
+
+The context is updated by the form posts of the page (`vu:button-submit`, Ajax calls of the components), and only on the fields that the page displays as inputs. A link does not modify the context: the identifier it gives is read from the url (`@PathVariable`).
+
+`preInitContext`, called when the context is created for the data shared by the pages of a controller, publishes simple values or copies there, never the shared instance (the user of the session, an object of a cache): the context is a working space modified by the forms.
+
+The contexts are stored in a `kvStore` that serializes them (for instance `kvStore.berkeley`, `kvStore.speedb`, `kvStore.redis`). For the contexts, `kvStore.delayedMemory`, which keeps the objects themselves without a copy, is for tests and development only.
 
 ## UI: How to read?
 

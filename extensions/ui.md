@@ -42,7 +42,7 @@ Ci-dessous les annotations que l'on utilise le plus souvent :
 - `ViewContext` : Objet représentant le contexte de la page. Vierge sur un GET, il a vocation à être peuplé, récupéré et mis à jour sur un POST. Il est utilisé pour réaliser l'action.
 - `DtListState` : Objet représentant l'état d'affichage d'une page : tri et pagination.
 - `UiMessageStack` : Objet contenant la pile des messages de l'action : erreurs de format et de surface (validation des contraintes et du caractère non null), il peut être passé au service et complété avec des messages d'erreur, de warning, d'info ou de succès globaux, par objet ou par champ
-- `FileInfoURI` : Permet de recevoir une uri de fichier. Nécessite de nommer le paramètre avec `@QueryParam`. Les URI de fichiers sont protégées dans la page (transformées), lors du retour sur le serveur on fait la traduction inverse.
+- `FileInfoURI` : Permet de recevoir une uri de fichier. Nécessite de nommer le paramètre avec `@QueryParam`. Les URI de fichiers sont protégées dans la page (transformées), lors du retour sur le serveur on fait la traduction inverse. La référence protégée cache l'identifiant réel du stockage, elle ne donne aucun droit sur le fichier : le service qui agit sur un fichier (rattachement à un objet, suppression) vérifie les droits de l'utilisateur.
 - `VFile` : Permet de recevoir un fichier. Nécessite de nommer le paramètre avec `@QueryParam`. Le fichier est temporaire et doit être persisté si besoin dans un service.
 - `Optional<AutreType>` : Permet de supporter les paramètres optionnels.
 
@@ -91,6 +91,14 @@ API du **ViewContext**
 - `getInteger` : Récupère un Integer du contexte
 - `getBoolean` : Récupère un Boolean du contexte
 - `getSelectedFacetValues` : Récupère la liste des facettes sélectionnées depuis l'IHM de la recherche à facette.
+
+### Mise à jour du contexte par les requêtes
+
+Le contexte est mis à jour par les envois de formulaire de la page (`vu:button-submit`, appels Ajax des composants), et seulement sur les champs que la page affiche en saisie. Un lien ne modifie pas le contexte : l'identifiant qu'il transmet se lit dans l'url (`@PathVariable`).
+
+`preInitContext`, appelé à la création du contexte pour les données communes aux pages d'un contrôleur, y publie des valeurs simples ou des copies, jamais l'instance partagée (l'utilisateur de la session, un objet d'un cache) : le contexte est un espace de travail modifié par les formulaires.
+
+Les contextes sont stockés dans un `kvStore` qui les sérialise (par exemple `kvStore.berkeley`, `kvStore.speedb`, `kvStore.redis`). Pour les contextes, `kvStore.delayedMemory`, qui garde les objets eux-mêmes sans copie, est réservé aux tests et au développement.
 
 ## IHM : Comment lire ?
 
