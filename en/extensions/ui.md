@@ -502,10 +502,12 @@ The components in **Edit** also natively handle the error messages from the vali
   - `field`*: Name of the field
   - `label`: Override of the label
   - `list`*: Name of the list of the context
-  - `valueField`: Name of the field of the list used as value, to assign in the object
-  - `labelField`: Name of the field of the list used as label
+  - `valueField`: Name of the field of the list used as value, to assign in the object, and shown in the tags (by default the display field of the list)
+  - `minQueryLength`: Number of typed characters before calling the WebService (default `2`, with `staticData="false"`)
   - `componentId`: id of the VueJS component
-  - `staticData`: Indicates if the data are static (or from a WebService `@{/autocomplete/_searchFullText}`)
+  - `staticData`: `true` by default: the list of the context is sent in the page and filtered in the browser; `false`: the values are searched while typing by the WebService `@{/autocomplete/_searchFullText}`
+  - `filterFunction`: JavaScript function filtering the proposed items of the list (with static data)
+  - `required`: Override of the required flag
   - `label_attrs`: List of attributes to add on the label (tag `<q-field>`)
   - `input_attrs`: List of attributes to add on the input field (tag `<q-select>`)
 - `vu:fileupload`: File addition component (unlike the other input components, the id of the file is not stored in a business object)

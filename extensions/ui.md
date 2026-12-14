@@ -502,10 +502,12 @@ Les composants en **Edit** gèrent également nativement les messages d'erreurs 
   - `field`* : Nom du champ
   - `label` : Surcharge du label
   - `list`* : Nom de la liste du contexte
-  - `valueField` : Nom du champ de la liste utilisée comme valeur, à affecter dans l'objet
-  - `labelField` : Nom du champ de la liste utilisée comme label
+  - `valueField` : Nom du champ de la liste utilisé comme valeur, à affecter dans l'objet, et affiché dans les tags (par défaut le champ d'affichage de la liste)
+  - `minQueryLength` : Nombre de caractères saisis avant d'interroger le WebService (par défaut `2`, avec `staticData="false"`)
   - `componentId` : id du composant VueJS
-  - `staticData` : Indique si les données sont statiques (ou issues d'un WebService `@{/autocomplete/_searchFullText}`)
+  - `staticData` : `true` par défaut : la liste du contexte est envoyée dans la page et filtrée dans le navigateur ; `false` : les valeurs sont cherchées pendant la saisie par le WebService `@{/autocomplete/_searchFullText}`
+  - `filterFunction` : Fonction JavaScript qui filtre les éléments de la liste proposés (avec les données statiques)
+  - `required` : Surcharge du caractère obligatoire
   - `label_attrs` : Liste des attributs à ajouter sur le label (tag `<q-field>`)
   - `input_attrs` : Liste des attributs à ajouter sur le champ de saisie (tag `<q-select>`)
 - `vu:fileupload` : Composant d'ajout de fichier (contrairement aux autres composants de saisie, l'id du fichier n'est pas stocké dans un objet métier)
