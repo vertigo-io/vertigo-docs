@@ -4,7 +4,7 @@ L'écosystème UI de la plateforme Vertigo se compose de quatre bibliothèques q
 
 ## Bibliothèque `vertigo-ui-vuejs` — Composants Vue 3 avancés
 
-La bibliothèque de base (package `@vertigo-io/vertigo-ui-vuejs` v4.3.0) fournit des composants Vue 3 prêts à l'emploi, construits sur Quasar et OpenLayers.
+La bibliothèque de base (package `@vertigo-io/vertigo-ui-vuejs`) fournit des composants Vue 3 prêts à l'emploi, construits sur Quasar et OpenLayers.
 
 Le plugin s'installe via `Vue.use(VertigoUi, { axios: ... })` et expose :
 - 15 composants globaux (préfixe `v-`)
@@ -50,7 +50,7 @@ Le composant `v-map` utilise OpenLayers avec tuiles OSM par défaut. Le composan
 
 ## Bibliothèque `vertigo-ui-dsfr` — Design System français
 
-La bibliothèque DSFR (package `vertigo-dsfr` v4.3.0) intégre le Design System de l'État français (`@gouvfr/dsfr` 1.12.1 + `@gouvminint/vue-dsfr` 8.6.0) au sein de Vertigo.
+La bibliothèque DSFR (package `vertigo-dsfr`) intègre le Design System de l'État français (`@gouvfr/dsfr` + `@gouvminint/vue-dsfr`) au sein de Vertigo.
 
 Elle installe le plugin `VueDsfr` (qui expose tous les composants DSFR standards), puis ajoute des composants personnalisés adaptés à l'usage Vertigo :
 
@@ -87,7 +87,7 @@ Dans une application Vertigo, le thème DSFR est activé en utilisant les compos
 
 ## Bibliothèque `vertigo-ui-wysiwyg` — Éditeur de texte enrichi
 
-La bibliothèque WYSIWYG (package `vertigo-wysiwyg` v2.12.0) fournit un composant `<v-wysiwyg>` basé sur TipTap (v2.12.0) pour l'édition de texte enrichi.
+La bibliothèque WYSIWYG (package `vertigo-wysiwyg`) fournit un composant `<v-wysiwyg>` basé sur TipTap pour l'édition de texte enrichi.
 
 | Tag | Rôle |
 |-----|------|
@@ -102,22 +102,11 @@ Extensions TipTap activées :
 
 Utilisation dans le module vertigo-ui : inclure le fichier `vertigo-wysiwyg.*.js` compilé et utiliser le tag `<vu:wysiwyg>` dans les templates Thymeleaf, ou `<v-wysiwyg>` dans les composants Vue.
 
-## Bibliothèque `vertigo-ui-server-ssr` — Rendu côté serveur
+## Bibliothèque `vertigo-ui-server-ssr` — Pré-compilation des templates (dépréciée)
 
-La bibliothèque SSR (package `@vertigo-io/vertigo-ui-server-ssr` v3.5.0) permet le rendu côté serveur de composants VueJS dans une application Vertigo.
+La bibliothèque `@vertigo-io/vertigo-ui-server-ssr` est un serveur Node.js (Express et `vue-template-compiler`) qui pré-compilait côté serveur les templates Vue des pages, pour le filtre `VuejsSsrFilter` de vertigo-ui (paramètre `vuiSsr`). Elle repose sur le compilateur de templates de Vue 2 et ne fonctionne pas avec Vue 3 : elle est dépréciée, comme le paramètre `vuiSsr` et ce filtre.
 
-Basée sur Node.js avec Express et `vue-template-compiler`, elle fournit un serveur Express qui compile les templates Vue du côté serveur pour un premier rendu HTML (utile pour le SEO et le temps d'affichage initial).
-
-Le fichier `index.js` expose un middleware Express qui :
-1. Reçoit la requête HTML du serveur Java (Javalin/Spring)
-2. Compile les templates Vue côté serveur
-3. Retourne le HTML rendu avec les données injectées
-
-### Intégration
-
-En tant que dépendance Maven de l'application, le SSR est activé automatiquement par le module vertigo-ui. Aucune configuration manuelle n'est nécessaire dans la majorité des cas. Le serveur Node.js s'exécute en parallèle du serveur Java et communique via HTTP interne.
-
-Le module vertigo-ui orchestre le rendu hybride : la structure HTML (Thymeleaf) est rendue côté serveur, puis les composants VueJS hydratent l'application côté client. Le SSR permet d'envoyer un premier rendu HTML complet au navigateur, réduisant le temps d'affichage perçu par l'utilisateur.
+Les applications Vertigo-UI compilent leurs templates Vue dans le navigateur : c'est pourquoi la CSP d'une application Vertigo-UI doit autoriser `'unsafe-eval'` dans `script-src` (voir [Compilation des templates VueJS](/extensions/ui#compilation-des-templates-vuejs)).
 
 ## Pour les experts
 
@@ -141,12 +130,12 @@ Chaque bibliothèque utilise Vite pour compiler ses composants :
 
 ### Dépendances externes par bibliothèque
 
-| Bibliothèque | Dépendances critiques | Versions |
-|-------------|----------------------|----------|
-| vertigo-ui-vuejs | Quasar, Vue 3, OpenLayers, d3-color, lodash.debounce | Q 2.18.1, Vue 3.5.17, OL 10.6.1 |
-| vertigo-ui-dsfr | DSFR, VueDSFR, Autocomplete-Trevor, Vue 3 | DSFR 1.12.1, VueDSFR 8.6.0 |
-| vertigo-ui-wysiwyg | TipTap, Vue 3 | TipTap 2.12.0, Vue 3.5.13 |
-| vertigo-ui-server-ssr | Express, vue-template-compiler | Express 4.17.2, VTC 2.7.14 |
+| Bibliothèque | Dépendances critiques |
+|-------------|----------------------|
+| vertigo-ui-vuejs | Quasar, Vue 3, OpenLayers, d3-color, lodash.debounce |
+| vertigo-ui-dsfr | DSFR, VueDSFR, Autocomplete-Trevor, Vue 3 |
+| vertigo-ui-wysiwyg | TipTap, Vue 3 |
+| vertigo-ui-server-ssr | Express, vue-template-compiler |
 
 ### Configuration YAML vertigo-ui avec extensions
 

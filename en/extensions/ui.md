@@ -136,7 +136,7 @@ For a pure Vue application (SPA) without Thymeleaf server-side rendering, Vertig
 
 Quasar documentation on [quasar.dev](https://quasar.dev/vue-components/)
 
-!> Vertigo-UI uses Quasar **2.35.6** (Vue 3). The Quasar 1 → 2 migration notably concerned `q-modal` → `q-dialog` (`QModal` is absent from Quasar 2). For file upload, this is not a Quasar API change: `QUploader` does exist in Quasar 2; it is the Vertigo-UI component that now uses the in-house component `v-file-upload-quasar` (instead of Quasar's `q-uploader`).
+!> Vertigo-UI uses Quasar **2** (Vue 3). The Quasar 1 → 2 migration notably concerned `q-modal` → `q-dialog` (`QModal` is absent from Quasar 2). For file upload, this is not a Quasar API change: `QUploader` does exist in Quasar 2; it is the Vertigo-UI component that now uses the in-house component `v-file-upload-quasar` (instead of Quasar's `q-uploader`).
 
 The most common components are:
 
@@ -267,41 +267,41 @@ A text literal holding an expression (`th:url="'@{/commons/upload}'"`) gives tha
 ### Vertigo-UI Components: layout
 - `vu:page`: Mandatory component framing the zone on which VueJS is active.
   - `content`: The body of the tag is kept
-  - `vuiSsr`: **boolean** (default `false`). If `true`, activates Server Side Rendering: the content of the page is placed in a `<vertigo-ssr>` tag which is replaced by the rendering, the Vue template being pre-compiled on the server side by `VuejsSsrFilter` (CSP compliant). If `false`: classic client-side rendering
+  - `vuiSsr`: **boolean** (default `false`), deprecated: the server-side pre-compilation of the Vue templates it requested does not work with Vue 3, this parameter has no effect to rely on. The Vue templates of the pages are compiled in the browser (see [VueJS templates compilation](#vuejs-templates-compilation))
 - `vu:head`: Sets the head tag and the metas of the html head
   - `title`*: Title of the page
   - `content`: The body of the tag is kept
-  - `vueJsVersion`: Version of the loaded VueJS (default `3.5.46`)
-  - `axiosVersion`: Version of the loaded Axios JS library (default `1.21.1`)
+  - `vueJsVersion`: Version of the loaded VueJS (default: the most recent embedded version)
+  - `axiosVersion`: Version of the loaded Axios JS library (default: the most recent embedded version)
   - `vuejsDevMode`: **boolean** (default `false`): switches VueJS to dev mode — loads the non-minified builds (`vue.global.js` instead of `vue.global.prod.js`, and `quasar.umd.js` instead of `quasar.umd.prod.js`) *(we have noted bugs on VueJS in a few cases that only appear in devMode)*
   - `vuiDevMode`: **boolean** (default `false`): activates the developer mode for the Vertigo-UI components (a Vite dev server is required — `npm run dev`, port 3000 — which distributes the source modules transformed on the fly)
-  - `vuiSsr`: **boolean** (default `false`): Activates the Server Side Rendering mode (the Node.js server is optional; failing that, the pre-compilation of the template is ensured by the embedded Nashorn engine — `vue-template-compiler` browser.js) — loads `vertigo-ui-mpa-ssr.js` instead of `vertigo-ui-mpa.js`
-  - `vertigoUiVersion`: Version of Vertigo-UI, used as a `?v=` cache-buster on the local assets (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (default `4.5.0`)
+  - `vuiSsr`: **boolean** (default `false`), deprecated, no effect to rely on (see `vu:page`)
+  - `vertigoUiVersion`: Version of Vertigo-UI, used as a `?v=` cache-buster on the local assets (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (default: the version of Vertigo-UI)
   - `useQuasar`: **boolean** (default `true`): loads Quasar (CSS, UMD script, locale)
-  - `quasarVersion`: Version of the loaded Quasar (default `2.35.6`)
-  - `robotoVersion`: Version of the loaded Roboto font (default `51`; the value `null` does not load Roboto)
-  - `fontAwesomeVersion`: Version of the loaded Font Awesome (default `6.7.2`; the value `null` does not load Font Awesome)
-  - `useDsfr`: **boolean** (default `false`): loads the DSFR theme (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, served from `3rdParty/dsfr/vue-dsfr@8.21.0/`: the folder bears the version of vue-dsfr built with the Vertigo DSFR components)
-  - `vueDsfrVersion`: Version of vue-dsfr of the loaded DSFR theme (default `8.21.0`)
+  - `quasarVersion`: Version of the loaded Quasar (default: the most recent embedded version)
+  - `robotoVersion`: Version of the loaded Roboto font (default: the most recent embedded version; the value `null` does not load Roboto)
+  - `fontAwesomeVersion`: Version of the loaded Font Awesome (default: the most recent embedded version; the value `null` does not load Font Awesome)
+  - `useDsfr`: **boolean** (default `false`): loads the DSFR theme (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, served from `3rdParty/dsfr/vue-dsfr@<version>/`: the folder bears the version of vue-dsfr built with the Vertigo DSFR components)
+  - `vueDsfrVersion`: Version of vue-dsfr of the loaded DSFR theme (default: the most recent embedded version)
   - `useWysiwyg`: **boolean**: loads the assets of the Vertigo-Wysiwyg editor (tiptap) — `vertigo-wysiwyg.css` + `vertigo-wysiwyg.umd.js`; not loaded if not specified
   - `additional_defer_libs_slot`: Slot to inject additional (deferred) scripts, placed after Quasar and before the Vertigo-UI UMD
 - `vu:head-meta`: Mandatory component setting the **meta** elements of the head (JS scripts, CSS, ...)
-  - `vueJsVersion`: Version of the loaded VueJS (default `3.5.46`)
-  - `axiosVersion`: Version of the loaded Axios JS library (default `1.21.1`)
+  - `vueJsVersion`: Version of the loaded VueJS (default: the most recent embedded version)
+  - `axiosVersion`: Version of the loaded Axios JS library (default: the most recent embedded version)
   - `vuejsDevMode`: **boolean** (default `false`): switches VueJS to dev mode — loads the non-minified builds (`vue.global.js` instead of `vue.global.prod.js`, and `quasar.umd.js` instead of `quasar.umd.prod.js`) *(we have noted bugs on VueJS in a few cases that only appear in devMode)*
   - `vuiDevMode`: **boolean** (default `false`): activates the developer mode for the Vertigo-UI components (a Vite dev server is required — `npm run dev`, port 3000 — which distributes the source modules transformed on the fly)
-  - `vuiSsr`: **boolean** (default `false`): Activates the Server Side Rendering mode — loads `vertigo-ui-mpa-ssr.js` instead of `vertigo-ui-mpa.js`
-  - `vertigoUiVersion`: Version of Vertigo-UI, used as a `?v=` cache-buster on the local assets (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (default `4.5.0`)
+  - `vuiSsr`: **boolean** (default `false`), deprecated, no effect to rely on (see `vu:page`)
+  - `vertigoUiVersion`: Version of Vertigo-UI, used as a `?v=` cache-buster on the local assets (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (default: the version of Vertigo-UI)
   - `useQuasar`: **boolean** (default `true`): loads Quasar (CSS, UMD script, locale)
-  - `quasarVersion`: Version of the loaded Quasar (default `2.35.6`)
+  - `quasarVersion`: Version of the loaded Quasar (default: the most recent embedded version)
   - `onlyDsfrStyle`: **boolean** (default `false`): masks all non-DSFR 3rd-party CSS (Roboto, Material Icons, Font Awesome, Ionicons, Material Design Icons, Animate.css) as well as the Quasar CSS (the Quasar JS scripts remain loaded)
-  - `robotoVersion`: Version of the loaded Roboto font (default `51`; the value `null` does not load Roboto) — not loaded if `onlyDsfrStyle`
-  - `fontAwesomeVersion`: Version of the loaded Font Awesome (default `6.7.2`; the value `null` does not load Font Awesome) — not loaded if `onlyDsfrStyle`
-  - `useDsfr`: **boolean** (default `false`): loads the DSFR theme (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, served from `3rdParty/dsfr/vue-dsfr@8.21.0/`: the folder bears the version of vue-dsfr built with the Vertigo DSFR components)
-  - `vueDsfrVersion`: Version of vue-dsfr of the loaded DSFR theme (default `8.21.0`)
+  - `robotoVersion`: Version of the loaded Roboto font (default: the most recent embedded version; the value `null` does not load Roboto) — not loaded if `onlyDsfrStyle`
+  - `fontAwesomeVersion`: Version of the loaded Font Awesome (default: the most recent embedded version; the value `null` does not load Font Awesome) — not loaded if `onlyDsfrStyle`
+  - `useDsfr`: **boolean** (default `false`): loads the DSFR theme (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, served from `3rdParty/dsfr/vue-dsfr@<version>/`: the folder bears the version of vue-dsfr built with the Vertigo DSFR components)
+  - `vueDsfrVersion`: Version of vue-dsfr of the loaded DSFR theme (default: the most recent embedded version)
   - `useWysiwyg`: **boolean**: loads the assets of the Vertigo-Wysiwyg editor (tiptap) — `vertigo-wysiwyg.css` + `vertigo-wysiwyg.umd.js`; not loaded if not specified
   - `additional_defer_libs_slot`: Slot to inject additional (deferred) scripts, placed after Quasar and before the Vertigo-UI UMD
-  > Vertigo-UI embeds two versions of Vue, Quasar, axios and vue-dsfr: the default one and the previous one (Vue `3.5.46` / `3.5.39`, Quasar `2.35.6` / `2.21.1`, axios `1.21.1` / `1.18.1`, vue-dsfr `8.21.0` / `8.17.0`, both built with the same Vertigo DSFR components). The previous version lets an application postpone its upgrade, the other values of `vueJsVersion`, `quasarVersion`, `axiosVersion` and `vueDsfrVersion` match no embedded file.
+  > Vertigo-UI embeds the default version of Vue, Quasar, axios, vue-dsfr, Roboto and Font Awesome, and previous versions to ease the transition (see the `CHANGES.md` of vertigo-libs; those of vue-dsfr are built with the same Vertigo DSFR components). A previous version lets an application postpone its upgrade, the other values of `vueJsVersion`, `quasarVersion`, `axiosVersion`, `vueDsfrVersion`, `robotoVersion` and `fontAwesomeVersion` match no embedded file.
   <!-- source : head.html:1-89 — params exhaustifs extraits du fragment -->
 - `vu:form`: Sets a form and references the associated page context
   - `content`: The body of the tag is kept
@@ -810,13 +810,17 @@ The vertigo-ui module has no dedicated `XxxFeatures.java`. UI components are act
 | `KVSessionDataStoreFactory` | Factory of Jetty session storage |
 | `KVSessionDataStore` | Storage of the Jetty sessions via KVStore |
 
-### VueJS SSR
+### VueJS templates compilation
+
+Vertigo-UI pages compile their Vue templates in the browser, when the page is displayed: this is why the CSP of a Vertigo-UI application, written by the project (`cspPattern` of the `ContentSecurityPolicyFilter`), must allow `'unsafe-eval'` in `script-src`.
+
+The classes `VuejsSsrFilter`, `VuejsSsrServletResponseWrapper` and `VuejsSsrResponseStream`, which pre-compiled these templates on the server side (`vuiSsr` parameter), do not work with Vue 3 and are deprecated.
 
 | Class | Description |
 |---|---|
-| `VuejsSsrFilter` | Servlet Filter for the VueJS Server-Side Rendering |
-| `VuejsSsrServletResponseWrapper` | Wrapper of the SSR HTTP response |
-| `VuejsSsrResponseStream` | Output stream of the SSR rendering |
+| `VuejsSsrFilter` | Servlet Filter pre-compiling the VueJS templates on the server side (deprecated) |
+| `VuejsSsrServletResponseWrapper` | Wrapper of the HTTP response of this filter (deprecated) |
+| `VuejsSsrResponseStream` | Output stream of this filter (deprecated) |
 | `UnAutoCloseTagsFilter` | Filter to correct tags opened in double |
 
 ### Exceptions
