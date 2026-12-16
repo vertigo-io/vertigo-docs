@@ -339,6 +339,7 @@ On exceeding the server limit, returns `HTTP 429 TOO_MANY_REQUEST`.
 ?> Optional parameters:
 > - *windowSeconds*: Window size in seconds
 > - *limitValue*: Maximum number of calls (within window duration)
+> - *useHeaderUserIp*: Header set by the CDN (type `True-Client-Ip`) where the address of an anonymous user is read
 
 ### UI Object **DtListDelta**
 

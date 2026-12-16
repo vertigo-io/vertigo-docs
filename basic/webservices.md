@@ -424,7 +424,7 @@ Les adresses localhost (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) figurent dans l'ensemb
 
 Deux features distinctes sont disponibles :
 
-- `webservices.rateLimiting` : active le handler `RateLimitingWebServiceHandlerPlugin` (stack index 100, compteur en mémoire) avec les paramètres `windowSeconds` (défaut `300`) et `limitValue` (défaut `150`)
+- `webservices.rateLimiting` : active le handler `RateLimitingWebServiceHandlerPlugin` (stack index 100, compteur en mémoire) avec les paramètres `windowSeconds` (défaut `300`), `limitValue` (défaut `150`) et `useHeaderUserIp` (nom d'un en-tête posé par le CDN, type `True-Client-Ip`, où lire l'adresse d'un utilisateur anonyme)
 - `rateLimiting` : active le composant `RateLimitingManager` (implémentation `RateLimitingManagerImpl`) avec les paramètres du tableau ci-dessous
 <!-- source : RateLimitingWebServiceHandlerPlugin.java:L53, L55-56, L83-95 -->
 <!-- source : VegaFeatures.java:L89-94 -->
@@ -571,7 +571,7 @@ Deux mécanismes indépendants limitent le débit des appels :
 
 | Mécanisme | Feature | Ce qu'il limite | Compteur |
 |---|---|---|---|
-| `RateLimitingWebServiceHandlerPlugin` (handler, stack index 100) | `webservices.rateLimiting` (`windowSeconds`, défaut `300` ; `limitValue`, défaut `150`) | tous les webservices Vega | en mémoire, propre à chaque nœud ; par session d'un utilisateur authentifié, à défaut par adresse du client (`getRemoteAddr()`) : derrière un proxy, l'application doit voir l'adresse du client (par exemple `RemoteIpValve` sous Tomcat), sinon les anonymes partagent un compteur ; fenêtre fixe, remise à zéro toutes les `windowSeconds` |
+| `RateLimitingWebServiceHandlerPlugin` (handler, stack index 100) | `webservices.rateLimiting` (`windowSeconds`, défaut `300` ; `limitValue`, défaut `150` ; `useHeaderUserIp`) | tous les webservices Vega | en mémoire, propre à chaque nœud ; par session d'un utilisateur authentifié, à défaut par adresse du client (`getRemoteAddr()`) : derrière un proxy, l'application doit voir l'adresse du client (par exemple `RemoteIpValve` sous Tomcat), sinon les anonymes partagent un compteur ; derrière un CDN qui pose l'adresse du client dans un en-tête (type `True-Client-Ip`), `useHeaderUserIp` donne cet en-tête, lu seulement si l'application n'est joignable qu'au travers du CDN ; fenêtre fixe, remise à zéro toutes les `windowSeconds` |
 | `RateLimitingManager` (`RateLimitingManagerImpl`) | `rateLimiting`, avec un stockage : `rateLimiting.mem` (mémoire locale, non partagée) ou `rateLimiting.redis` (Redis, partagé entre les nœuds) | ce qui l'appelle : le filtre servlet `RateLimitingFilter`, l'intercepteur `RateLimitingHandlerInterceptor` des controllers Vertigo-UI, ou le code applicatif | selon le stockage ; paramètres : voir *Paramètres de la feature `rateLimiting`* |
 
 Le handler n'utilise pas le `RateLimitingManager` : les paramètres de la feature `rateLimiting` et le stockage Redis ne s'appliquent pas aux webservices limités par `webservices.rateLimiting`. Le handler renvoie les en-têtes `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` et `X-Rate-Limit-Reset`, et rejette l'appel au-delà de la limite (`TooManyRequestException`).

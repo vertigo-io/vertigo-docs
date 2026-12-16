@@ -424,7 +424,7 @@ The localhost addresses (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) are part of the `USER
 
 Two distinct features are available:
 
-- `webservices.rateLimiting`: enables the `RateLimitingWebServiceHandlerPlugin` handler (stack index 100, in-memory counter) with the parameters `windowSeconds` (default `300`) and `limitValue` (default `150`)
+- `webservices.rateLimiting`: enables the `RateLimitingWebServiceHandlerPlugin` handler (stack index 100, in-memory counter) with the parameters `windowSeconds` (default `300`), `limitValue` (default `150`) and `useHeaderUserIp` (name of a header set by the CDN, type `True-Client-Ip`, where the address of an anonymous user is read)
 - `rateLimiting`: enables the `RateLimitingManager` component (implementation `RateLimitingManagerImpl`) with the parameters in the table below
 <!-- source : RateLimitingWebServiceHandlerPlugin.java:L53, L55-56, L83-95 -->
 <!-- source : VegaFeatures.java:L89-94 -->
@@ -571,7 +571,7 @@ Two independent mechanisms limit the call rate:
 
 | Mechanism | Feature | What it limits | Counter |
 |---|---|---|---|
-| `RateLimitingWebServiceHandlerPlugin` (handler, stack index 100) | `webservices.rateLimiting` (`windowSeconds`, default `300`; `limitValue`, default `150`) | all Vega webservices | in memory, specific to each node; per session of an authenticated user, otherwise per client address (`getRemoteAddr()`): behind a proxy, the application must see the client address (for instance `RemoteIpValve` on Tomcat), otherwise anonymous users share one counter; fixed window, reset every `windowSeconds` |
+| `RateLimitingWebServiceHandlerPlugin` (handler, stack index 100) | `webservices.rateLimiting` (`windowSeconds`, default `300`; `limitValue`, default `150`; `useHeaderUserIp`) | all Vega webservices | in memory, specific to each node; per session of an authenticated user, otherwise per client address (`getRemoteAddr()`): behind a proxy, the application must see the client address (for instance `RemoteIpValve` on Tomcat), otherwise anonymous users share one counter; behind a CDN setting the client address in a header (type `True-Client-Ip`), `useHeaderUserIp` gives this header, to use only if the application is reachable through the CDN only; fixed window, reset every `windowSeconds` |
 | `RateLimitingManager` (`RateLimitingManagerImpl`) | `rateLimiting`, with a store: `rateLimiting.mem` (local memory, not shared) or `rateLimiting.redis` (Redis, shared between nodes) | whatever calls it: the `RateLimitingFilter` servlet filter, the `RateLimitingHandlerInterceptor` of Vertigo-UI controllers, or application code | depends on the store; parameters: see *Parameters of the `rateLimiting` feature* |
 
 The handler does not use the `RateLimitingManager`: the parameters of the `rateLimiting` feature and the Redis store do not apply to webservices limited by `webservices.rateLimiting`. The handler returns the `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` and `X-Rate-Limit-Reset` headers, and rejects the call beyond the limit (`TooManyRequestException`).
