@@ -52,6 +52,7 @@
   ```
 * **[Ui] The autocomplete services return the fields declared by the component, and the id and display fields of the list.** A call of your own JavaScript asking for another field is refused (403), a field the page sends as a protected value (`vu:include-data-protected`) is not searched (empty result). The fields are returned as the page sends them (the label of a `_display`, the formatted value of a `_fmt`). A `vu:chips-autocomplete` with `staticData="false"` sends no list to the page : its `valueField` is the id or the display field of the list.
 * **[Ui] The attributes of a `vu:slot` apply** : `th:if`, `th:unless` and `vu:authz` decide if the slot is given to the component, the other ones (`th:with`...) are evaluated where the slot is inserted. Check the slots carrying `th:unless`, `vu:authz` or other attributes (`th:with`...) : they were ignored.
+* **[Ui] The Vertigo DSFR components use vue-dsfr 9 by default : a `dsfr-data-table` used directly in a page has no default `row-key` anymore.** Give it the key of the column holding the id of the rows (`row-key="id"`, or its index for rows given as arrays : `:row-key="0"` as vue-dsfr 8) : the selection (`v-model:selection`) holds these ids. Without `row-key`, the rows are identified by their position (vue-dsfr 8 took the first column of rows given as arrays). `vu:dsfr-table` is not concerned : it gives the id field of its list.
 
 * **[Account][Ui] The class `@Secured` of the called controller or service applies to the methods it inherits ; a controller or a service inheriting a `@Secured` class is checked.** The closest annotation applies : the method, then the class of the called controller or service, then its parents. A controller inheriting routes from a parent controller gets the authorization of its class on them : give the routes needing another authorization their own `@Secured`.
 * **[Account] A security rule `!=` on a security key with several values for a user is true when the field is none of these values** (it was true when the field differed from one of them).
@@ -97,6 +98,13 @@
 * [Vega] `CompressionFilter` refuses a compressed request body beyond a compression ratio of 250 or beyond 100 MB once decompressed.
 
 * [Social] The message key `TEMPO_MAIL_ADRESS_MAIL_INVALID` is renamed `TEMPO_MAIL_ADDRESS_MAIL_INVALID` : rename it if your project overrides it.
+
+* **[Connectors] neo4j-java-driver 6 : on the `Driver` given by `Neo4JConnector`, `Session.readTransaction` / `writeTransaction` are removed, replaced by `executeRead` / `executeWrite`.** Their callback receives a `TransactionContext` : it runs the queries, the driver commits the transaction when the callback returns.
+  ```java
+  try (final Session session = neo4JConnector.getClient().session()) {
+  	return session.executeRead(tx -> tx.run(query, params).list());
+  }
+  ```
 
 # from 4.4.1 to 4.5.0
 
