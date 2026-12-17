@@ -150,7 +150,7 @@ Les composants les plus courants sont :
 - `q-knob`
 - `q-slider`
 
-> **Thèmes** : le thème d'un layout se choisit avec `useDsfr` (défaut `false`, disponible sur `vu:head` et `vu:head-meta`), qui charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`). Le paramètre `onlyDsfrStyle` (défaut `false`) est exclusif à `vu:head-meta` : il masque tous les CSS 3rd-party non-DSFR (y compris le CSS Quasar) — passé sur `vu:head`, il est sans effet. Le thème DSFR est complété par une famille de composants `vu:dsfr-*` (boutons, collections, inputs, layout, table), documentée dans la page [Écosystème UI](/extensions/ui-ecosystem).
+> **Thèmes** : le thème d'un layout se choisit avec `useDsfr` (défaut `false`, disponible sur `vu:head` et `vu:head-meta`), qui charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`). Le paramètre `onlyDsfrStyle` (défaut `false`) est exclusif à `vu:head-meta` : il masque tous les CSS 3rd-party non-DSFR (y compris le CSS Quasar) — passé sur `vu:head`, il est sans effet. Le thème DSFR est complété par une famille de composants `vu:dsfr-*` (boutons, collections, inputs, layout, table), décrite dans la partie [Composants Vertigo-UI DSFR](#composants-vertigo-ui-dsfr).
 
 ## Moteur de templating : Thymeleaf
 
@@ -240,6 +240,8 @@ Nécessite :
 ```HTML
 <html xmlns:vu="http://www.morphbit.com/thymeleaf/component">
 ```
+
+Les composants Vertigo-UI DSFR (`vu:dsfr-*`) sont la déclinaison de ces composants pour le thème DSFR : voir [Composants Vertigo-UI DSFR](#composants-vertigo-ui-dsfr).
 
 ### Paramètres de composant
 - `abc_slot` : Permet de récupérer un `vu:slot` dans le body du tag appelant et de le placer dans le composant (Ex: `vu:table`)
@@ -671,6 +673,59 @@ Les composants en **Edit** gèrent également nativement les messages d'erreurs 
    - color, textColor : couleurs du bouton « … »
    - btn_attrs : liste des attributs à ajouter sur le bouton « … » (tag `<q-btn>`)
    - les boutons du groupe sont des composants `vu:` (`vu:button`, `vu:button-link`…) : ils reçoivent les classes de visibilité par taille d'écran. Un bouton écrit directement (`<q-btn>`) ne les reçoit pas : il reste affiché en ligne à toutes les tailles, et il est répété dans le menu « … » quand son rang l'y place
+
+## Composants Vertigo-UI DSFR
+
+Les composants `vu:dsfr-*` rendent les composants du DSFR : ceux de vue-dsfr et les composants DSFR de Vertigo (voir [Écosystème UI](/extensions/ui-ecosystem)). Ils s'utilisent avec le thème DSFR, chargé par le paramètre `useDsfr` de `vu:head` / `vu:head-meta`, et suivent les mêmes conventions que les composants Vertigo-UI : paramètres, slots, attributs `*_attrs`, fragments `-edit` / `-read` des champs de saisie.
+
+Une page DSFR utilise aussi les composants Vertigo-UI qui ne dépendent pas du thème : `vu:page`, `vu:head`, `vu:head-meta`, `vu:form`, `vu:content`, `vu:slot`, `vu:content-slot`, `vu:include-data` (et ses variantes), `vu:utext`, `vu:search`, `vu:field-read`.
+
+Composants disponibles :
+- layout : `vu:dsfr-accordion`, `vu:dsfr-accordions-group`, `vu:dsfr-block`, `vu:dsfr-breadcrumb`, `vu:dsfr-breadcrumb-el`, `vu:dsfr-card`, `vu:dsfr-dialog`, `vu:dsfr-grid`, `vu:dsfr-grid-cell`, `vu:dsfr-grid-break`, `vu:dsfr-header`, `vu:dsfr-header-nav-item`, `vu:dsfr-header-nav-item-menu`, `vu:dsfr-header-quick-link`, `vu:dsfr-header-skip-link`, `vu:dsfr-messages`, `vu:dsfr-modal`, `vu:dsfr-tab`, `vu:dsfr-tab-list`, `vu:dsfr-tabnav`, `vu:dsfr-tabnav-list`
+- inputs : `vu:dsfr-label`, `vu:dsfr-text-field`, `vu:dsfr-text-area`, `vu:dsfr-autocomplete`, `vu:dsfr-checkbox`, `vu:dsfr-checkbox-multiple`, `vu:dsfr-select`, `vu:dsfr-select-multiple`, `vu:dsfr-radio`, `vu:dsfr-date`, `vu:dsfr-datetime`, `vu:dsfr-slider`, `vu:dsfr-geolocation`, `vu:dsfr-v-fileupload`, `vu:dsfr-v-fileupload-dropzone`
+- collections : `vu:dsfr-facets`
+- tables : `vu:dsfr-table`, `vu:dsfr-column`, `vu:dsfr-column-header`
+- boutons et menus : `vu:dsfr-button`, `vu:dsfr-button-link`, `vu:dsfr-button-submit`, `vu:dsfr-button-submit-confirm`, `vu:dsfr-action`, `vu:dsfr-action-group`, `vu:dsfr-list-actions-item`, `vu:dsfr-menu`, `vu:dsfr-menu-link`, `vu:dsfr-header-menu`
+
+### Composants Vertigo-UI DSFR : tables
+- `vu:dsfr-table` : Génère un tableau DSFR (composant Vue `dsfr-custom-data-table`). Lors du rendu d'une cellule, l'attribut VueJS `cell` donne l'objet de la ligne courante.
+  - list : clé de la liste dans le contexte de vue
+  - componentId : identifiant de l'état du composant (obligatoire)
+  - title : titre du tableau (`title` ou `v-title` obligatoire)
+  - v-title : titre du tableau (variante réactive VueJS)
+  - subtitle : sous-titre affiché sous le titre
+  - v-subtitle : sous-titre (variante réactive VueJS)
+  - dontUseHeading : **boolean** le titre n'est pas un titre de section (`h1` à `h6` selon l'imbrication des blocs)
+  - noHeader : **boolean** masque l'en-tête (titre, sous-titre, `top_left_slot` et `top_right_slot`)
+  - selectable : **boolean** lignes sélectionnables (défaut `false`)
+  - pagination : **boolean** pagination (défaut `true`)
+  - rowKey : champ identifiant des lignes (défaut : l'id de la liste)
+  - rowsPerPage : nombre de lignes par page (défaut `10`)
+  - sortUrl : url du tri côté serveur (exclusif avec `sortBy`)
+  - sortBy : champ de tri initial, côté client
+  - descending : **boolean** tri initial décroissant (avec `sortBy`)
+  - noResultLabel : libellé d'une liste vide (défaut `Aucun résultat`)
+  - top_left_slot : slot au-dessus du tableau, à gauche
+  - top_right_slot : slot au-dessus du tableau, à droite
+  - actions_slot : slot des actions de chaque ligne, dans une dernière colonne
+  - header_slot : slot du contenu des cellules d'en-tête
+  - display_actions_slot : slot des actions qui modifient l'affichage du tableau (choix des colonnes...), placé dans le pied, à côté du nombre de lignes par page ; affiché aussi sans pagination
+  - table_slot : contenu passé tel quel au composant Vue (ses slots `<template #...>`)
+  - table_attrs : tous les autres attributs. Posés sur le `<dsfr-custom-data-table>`
+
+  > Le pied du tableau suit le tableau du DSFR : une zone de début (nombre de lignes, nombre de lignes par page, actions d'affichage) et une zone centrale (numéro de page, pagination).
+- `vu:dsfr-column`
+  - list
+  - field
+  - name
+  - hide-label
+  - label
+  - align
+  - sortable
+  - sortField
+  - datetimeFormat
+  - class
+  - td_attrs
 
 ## Composants VueJS Vertigo-UI
 

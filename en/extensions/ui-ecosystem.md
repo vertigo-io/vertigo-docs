@@ -63,7 +63,7 @@ It installs the `VueDsfr` plugin (exposing all standard DSFR components), then a
 | `DsfrHeaderMenu` | Advanced component | Dropdown menu in header |
 | `DsfrCustomHeader` | Override | Custom DSFR header with logo, service title, burger menu |
 | `DsfrCustomHeaderMenuLinks` | Override | Header links |
-| `DsfrCustomDataTable` | Override | DSFR table with sort, pagination, selection |
+| `DsfrCustomDataTable` | Override | DSFR table with sort, pagination, selection ; footer with the zones of the DSFR, slot `display-actions` for the actions on the display of the table |
 | `DsfrCustomCheckbox` | Override | DSFR checkbox with label |
 | `DsfrCustomSelect` | Override | DSFR single select |
 | `DsfrButtonTooltip` | Utility | Button with DSFR tooltip |

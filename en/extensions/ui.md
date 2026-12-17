@@ -150,7 +150,7 @@ The most common components are:
 - `q-knob`
 - `q-slider`
 
-> **Themes**: the theme of a layout is chosen with `useDsfr` (default `false`, available on `vu:head` and `vu:head-meta`), which loads the DSFR theme (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`). The `onlyDsfrStyle` parameter (default `false`) is exclusive to `vu:head-meta`: it masks all non-DSFR 3rd-party CSS (including the Quasar CSS) — passed on `vu:head`, it has no effect. The DSFR theme is completed by a family of `vu:dsfr-*` components (buttons, collections, inputs, layout, table), documented in the [UI Ecosystem](/en/extensions/ui-ecosystem) page.
+> **Themes**: the theme of a layout is chosen with `useDsfr` (default `false`, available on `vu:head` and `vu:head-meta`), which loads the DSFR theme (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`). The `onlyDsfrStyle` parameter (default `false`) is exclusive to `vu:head-meta`: it masks all non-DSFR 3rd-party CSS (including the Quasar CSS) — passed on `vu:head`, it has no effect. The DSFR theme is completed by a family of `vu:dsfr-*` components (buttons, collections, inputs, layout, table), described in the [Vertigo-UI DSFR Components](#vertigo-ui-dsfr-components) part.
 
 ## Templating Engine: Thymeleaf
 
@@ -240,6 +240,8 @@ Requires:
 ```HTML
 <html xmlns:vu="http://www.morphbit.com/thymeleaf/component">
 ```
+
+The Vertigo-UI DSFR components (`vu:dsfr-*`) are the variant of these components for the DSFR theme: see [Vertigo-UI DSFR Components](#vertigo-ui-dsfr-components).
 
 ### Component Parameters
 - `abc_slot`: Allows retrieving a `vu:slot` in the body of the calling tag and placing it in the component (Ex: `vu:table`)
@@ -671,6 +673,59 @@ The components in **Edit** also natively handle the error messages from the vali
    - color, textColor: colors of the "…" button
    - btn_attrs: list of attributes to add on the "…" button (tag `<q-btn>`)
    - the buttons of the group are `vu:` components (`vu:button`, `vu:button-link`…): they get the visibility classes by screen size. A button written directly (`<q-btn>`) does not get them: it stays inline at every size, and it is repeated in the "…" menu when its rank puts it there
+
+## Vertigo-UI DSFR Components
+
+The `vu:dsfr-*` components render the components of the DSFR: those of vue-dsfr and the DSFR components of Vertigo (see [UI Ecosystem](/en/extensions/ui-ecosystem)). They are used with the DSFR theme, loaded by the `useDsfr` param of `vu:head` / `vu:head-meta`, and follow the same conventions as the Vertigo-UI components: params, slots, `*_attrs` attributes, `-edit` / `-read` fragments of the input fields.
+
+A DSFR page also uses the Vertigo-UI components that do not depend on the theme: `vu:page`, `vu:head`, `vu:head-meta`, `vu:form`, `vu:content`, `vu:slot`, `vu:content-slot`, `vu:include-data` (and its variants), `vu:utext`, `vu:search`, `vu:field-read`.
+
+Available components:
+- layout: `vu:dsfr-accordion`, `vu:dsfr-accordions-group`, `vu:dsfr-block`, `vu:dsfr-breadcrumb`, `vu:dsfr-breadcrumb-el`, `vu:dsfr-card`, `vu:dsfr-dialog`, `vu:dsfr-grid`, `vu:dsfr-grid-cell`, `vu:dsfr-grid-break`, `vu:dsfr-header`, `vu:dsfr-header-nav-item`, `vu:dsfr-header-nav-item-menu`, `vu:dsfr-header-quick-link`, `vu:dsfr-header-skip-link`, `vu:dsfr-messages`, `vu:dsfr-modal`, `vu:dsfr-tab`, `vu:dsfr-tab-list`, `vu:dsfr-tabnav`, `vu:dsfr-tabnav-list`
+- inputs: `vu:dsfr-label`, `vu:dsfr-text-field`, `vu:dsfr-text-area`, `vu:dsfr-autocomplete`, `vu:dsfr-checkbox`, `vu:dsfr-checkbox-multiple`, `vu:dsfr-select`, `vu:dsfr-select-multiple`, `vu:dsfr-radio`, `vu:dsfr-date`, `vu:dsfr-datetime`, `vu:dsfr-slider`, `vu:dsfr-geolocation`, `vu:dsfr-v-fileupload`, `vu:dsfr-v-fileupload-dropzone`
+- collections: `vu:dsfr-facets`
+- tables: `vu:dsfr-table`, `vu:dsfr-column`, `vu:dsfr-column-header`
+- buttons and menus: `vu:dsfr-button`, `vu:dsfr-button-link`, `vu:dsfr-button-submit`, `vu:dsfr-button-submit-confirm`, `vu:dsfr-action`, `vu:dsfr-action-group`, `vu:dsfr-list-actions-item`, `vu:dsfr-menu`, `vu:dsfr-menu-link`, `vu:dsfr-header-menu`
+
+### Vertigo-UI DSFR Components: tables
+- `vu:dsfr-table`: Generates a DSFR table (Vue component `dsfr-custom-data-table`). During the rendering of a cell, the VueJS attribute `cell` gives the object of the current row.
+  - list: key of the list in the view context
+  - componentId: id of the state of the component (mandatory)
+  - title: title of the table (`title` or `v-title` mandatory)
+  - v-title: title of the table (reactive VueJS variant)
+  - subtitle: subtitle shown under the title
+  - v-subtitle: subtitle (reactive VueJS variant)
+  - dontUseHeading: **boolean** the title is not a section heading (`h1` to `h6` according to the nesting of the blocks)
+  - noHeader: **boolean** hides the header (title, subtitle, `top_left_slot` and `top_right_slot`)
+  - selectable: **boolean** selectable rows (default `false`)
+  - pagination: **boolean** pagination (default `true`)
+  - rowKey: field identifying the rows (default: the id of the list)
+  - rowsPerPage: number of rows per page (default `10`)
+  - sortUrl: url of the server side sort (exclusive with `sortBy`)
+  - sortBy: field of the initial sort, client side
+  - descending: **boolean** initial sort descending (with `sortBy`)
+  - noResultLabel: label of an empty list (default `Aucun résultat`)
+  - top_left_slot: slot above the table, on the left
+  - top_right_slot: slot above the table, on the right
+  - actions_slot: slot of the actions of each row, in a last column
+  - header_slot: slot of the content of the header cells
+  - display_actions_slot: slot of the actions changing the display of the table (choice of the columns...), in the footer, next to the number of rows per page ; shown also without pagination
+  - table_slot: content given as is to the Vue component (its slots `<template #...>`)
+  - table_attrs: all other attributes. Set on the `<dsfr-custom-data-table>`
+
+  > The footer of the table follows the DSFR table: a start zone (number of rows, number of rows per page, display actions) and a middle zone (page number, pagination).
+- `vu:dsfr-column`
+  - list
+  - field
+  - name
+  - hide-label
+  - label
+  - align
+  - sortable
+  - sortField
+  - datetimeFormat
+  - class
+  - td_attrs
 
 ## Vertigo-UI VueJS Components
 

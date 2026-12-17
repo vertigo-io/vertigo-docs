@@ -63,7 +63,7 @@ Elle installe le plugin `VueDsfr` (qui expose tous les composants DSFR standards
 | `DsfrHeaderMenu` | Composant avancé | Menu déroulant dans le header |
 | `DsfrCustomHeader` | Surcharge | Header DSFR personnalisé avec logo, service titre, menu burger |
 | `DsfrCustomHeaderMenuLinks` | Surcharge | Liens du header |
-| `DsfrCustomDataTable` | Surcharge | Tableau DSFR avec tri, pagination, sélection |
+| `DsfrCustomDataTable` | Surcharge | Tableau DSFR avec tri, pagination, sélection ; pied aux zones du DSFR, slot `display-actions` pour les actions sur l'affichage du tableau |
 | `DsfrCustomCheckbox` | Surcharge | Checkbox DSFR avec label |
 | `DsfrCustomSelect` | Surcharge | Select unique DSFR |
 | `DsfrButtonTooltip` | Utilitaire | Bouton avec tooltip DSFR |
