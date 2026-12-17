@@ -420,7 +420,7 @@ Le plugin `LogExceptionsHandlerPlugin` est activé par défaut, sans paramètre 
 Le rate limiting permet de limiter le nombre d'appels autorisés sur une fenêtre de temps glissante.
 
 Les adresses localhost (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) figurent dans l'ensemble `USER_EXCLUDED_IPS` : elles sont ignorées lorsqu'elles sont lues dans les headers (`X-Forwarded-For` / en-tête custom) — protection contre le spoofing. Il ne s'agit **pas** d'une exemption du rate limiting.
-<!-- source : RateLimitingManagerImpl.java:L66 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader -->
+<!-- source : UserIpUtil.java:L37 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader (RateLimitingManager et handler des web services) -->
 
 Deux features distinctes sont disponibles :
 
@@ -453,7 +453,7 @@ Deux features distinctes sont disponibles :
 
 Une adresse IPv6 est comptée par son préfixe /64 : `getBanishments` la liste et `cancelBanishment` la prend sous cette forme (`2001:db8:1:2:0:0:0:0/64`). La liste blanche compare les adresses exactes.
 
-Le backend de stockage de la feature `rateLimiting` est fourni par l'une des features stores associées : `rateLimiting.redis` (Redis, compatible cluster) ou `rateLimiting.mem` (mémoire locale ; son paramètre `windowSeconds`, défaut `300`, doit valoir celui de la feature `rateLimiting`) — cf. section *RateLimiting* de la partie *Pour les experts*.
+Le backend de stockage de la feature `rateLimiting` est fourni par l'une des features stores associées : `rateLimiting.redis` (Redis, compatible cluster) ou `rateLimiting.mem` (mémoire locale ; son paramètre `windowSeconds`, défaut `300`, vaut au plus celui de la feature `rateLimiting`) — cf. section *RateLimiting* de la partie *Pour les experts*.
 <!-- source : VegaFeatures.java:L96-108 -->
 
 ## Pour les experts
@@ -577,7 +577,7 @@ Deux mécanismes indépendants limitent le débit des appels :
 Le handler n'utilise pas le `RateLimitingManager` : les paramètres de la feature `rateLimiting` et le stockage Redis ne s'appliquent pas aux webservices limités par `webservices.rateLimiting`. Le handler renvoie les en-têtes `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` et `X-Rate-Limit-Reset`, et rejette l'appel au-delà de la limite (`TooManyRequestException`).
 
 Les adresses localhost (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) sont ignorées comme **source d'IP utilisateur issue des headers** (`X-Forwarded-For` / en-tête custom) — protection contre le spoofing ; elles ne sont **pas** exemptées du rate limiting.
-<!-- source : RateLimitingManagerImpl.java:L66 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader -->
+<!-- source : UserIpUtil.java:L37 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader (RateLimitingManager et handler des web services) -->
 
 ### Debug
 

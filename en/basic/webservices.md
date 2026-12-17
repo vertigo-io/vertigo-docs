@@ -420,7 +420,7 @@ The `LogExceptionsHandlerPlugin` plugin is enabled by default, with no configura
 Rate limiting allows limiting the number of allowed calls within a sliding time window.
 
 The localhost addresses (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) are part of the `USER_EXCLUDED_IPS` set: they are ignored when read from headers (`X-Forwarded-For` / custom header) — protection against spoofing. This is **not** an exemption from rate limiting.
-<!-- source : RateLimitingManagerImpl.java:L66 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader -->
+<!-- source : UserIpUtil.java:L37 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader (RateLimitingManager et handler des web services) -->
 
 Two distinct features are available:
 
@@ -453,7 +453,7 @@ Two distinct features are available:
 
 An IPv6 address is counted by its /64 prefix: `getBanishments` lists it and `cancelBanishment` takes it in this form (`2001:db8:1:2:0:0:0:0/64`). The white list compares exact addresses.
 
-The storage backend of the `rateLimiting` feature is provided by one of the associated store features: `rateLimiting.redis` (Redis, cluster compatible) or `rateLimiting.mem` (local memory; its `windowSeconds` parameter, default `300`, must be the one of the `rateLimiting` feature) — see the *RateLimiting* section in the *For Experts* part.
+The storage backend of the `rateLimiting` feature is provided by one of the associated store features: `rateLimiting.redis` (Redis, cluster compatible) or `rateLimiting.mem` (local memory; its `windowSeconds` parameter, default `300`, is at most the one of the `rateLimiting` feature) — see the *RateLimiting* section in the *For Experts* part.
 <!-- source : VegaFeatures.java:L96-108 -->
 
 ## For Experts
@@ -577,7 +577,7 @@ Two independent mechanisms limit the call rate:
 The handler does not use the `RateLimitingManager`: the parameters of the `rateLimiting` feature and the Redis store do not apply to webservices limited by `webservices.rateLimiting`. The handler returns the `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` and `X-Rate-Limit-Reset` headers, and rejects the call beyond the limit (`TooManyRequestException`).
 
 The localhost addresses (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) are ignored as a **source of user IP read from headers** (`X-Forwarded-For` / custom header) — protection against spoofing; they are **not** exempted from rate limiting.
-<!-- source : RateLimitingManagerImpl.java:L66 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader -->
+<!-- source : UserIpUtil.java:L37 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader (RateLimitingManager et handler des web services) -->
 
 ### Debug
 

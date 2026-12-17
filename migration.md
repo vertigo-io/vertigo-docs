@@ -58,6 +58,8 @@
 * **[Account] A security rule `!=` on a security key with several values for a user is true when the field is none of these values** (it was true when the field differed from one of them).
 * **[Account] The security rules `>` and `>=` on an ENUM dimension include the last value of the dimension** : check the rules written with the former result in mind. A rule selecting no value of the dimension (`>` on its last value, `<` on its first one) gives no access, in the searches and the criteria.
 * **[Account] A search without a user session, or without the authorization of the operation, finds no document** : the filter of `getSearchSecurity` matches nothing.
+* **[Account] `AuthorizationManagerImpl.findSecuredEntity(dataDefinition)` moves to `AuthorizationUtil.findSecuredEntity(dataDefinition)`.**
+* **[Vega] `WebAuthenticationManagerImpl.isJsonRequest(request)` moves to `WebAuthenticationUtil.isJsonRequest(request)`.**
 
 * [Core] `FileUtil.checkUserFileName` (and the new `FileUtil.isUserFileName`) refuses an empty name, a name starting with `.` and a name holding `:` : if you check the name of a file sent by a user with it, such a name (`.env`, `10:30.pdf`) is now refused.
 * [Core] `FileUtil.copy` leaves no partial file when the copy fails : the file is removed and the error of the copy is thrown.
@@ -91,7 +93,7 @@
 * **[Vega] `RateLimitingManager`** :
   - the memory store `rateLimiting.mem` has its own param `windowSeconds` (default `300`) : give it the `windowSeconds` of the feature `rateLimiting` ; the limit applies to the whole window ;
   - an IPv6 address is counted by its /64 prefix : `getBanishments` lists it and `cancelBanishment` takes it in this form (`2001:db8:1:2:0:0:0:0/64`).
-* **[Vega] The url patterns of the filters (`url-no-authentification`, `url-exclude-pattern`...) and the url prefixes of the rate limiting are compared to the path of the request resolved by the servlet container** (decoded, without its `;` params), and a path with a `.` or `..` segment gets a 400. Check your patterns : with a welcome file on Tomcat, the path of `/` is `/index.html`. A filter of your own calling `isUrlMatch(context, requestUri, pattern)` (removed) calls `isUrlMatch(AbstractFilter.getPathInApplication(request), pattern)`.
+* **[Vega] The url patterns of the filters (`url-no-authentification`, `url-exclude-pattern`...) and the url prefixes of the rate limiting are compared to the path of the request resolved by the servlet container** (decoded, without its `;` params), and the filters answer a 400 to a path with a `.` or `..` segment. Check your patterns : with a welcome file on Tomcat, the path of `/` is `/index.html`. A filter of your own calling `isUrlMatch(context, requestUri, pattern)` (removed) calls `isUrlMatch(AbstractFilter.getPathInApplication(request), pattern)`.
 * **[Vega][DataModel] A `UID<X>` received in json is an id or an urn of `X`** (another urn gets a 400). `UID.of(urn)` is deprecated : read an urn with `UID.fromURN(urn, MyEntity.class)`, which refuses the urn of another entity, or with `UID.fromURN(urn)` when the entity is not known.
 * [Vega] The web service client (`webservices.proxyclient`) refuses a path param `null`, empty, `.` or `..` before sending.
 * [Vega] Two `CacheControlFilter` (or `HeaderControlFilter`) on urls covering each other : the first one sets the headers, the second one replaces them with `force-override`.
