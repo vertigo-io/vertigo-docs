@@ -402,6 +402,7 @@ Si la limite du serveur est dépassée, le serveur retourne une erreur `HTTP 429
 ?> Le handler propose des paramètres optionnels :
 > - *windowSeconds* : Taille de la fenêtre en seconde
 > - *limitValue* : Nombre d'appels maximum (dans la durée de la fenêtre)
+> - *useHeaderUserIp* : En-tête posé par le CDN (type `True-Client-Ip`) où lire l'adresse d'un utilisateur anonyme
 
 ### Objet d'IHM **DtListDelta**
 

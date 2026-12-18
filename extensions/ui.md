@@ -42,7 +42,7 @@ Ci-dessous les annotations que l'on utilise le plus souvent :
 - `ViewContext` : Objet représentant le contexte de la page. Vierge sur un GET, il a vocation à être peuplé, récupéré et mis à jour sur un POST. Il est utilisé pour réaliser l'action.
 - `DtListState` : Objet représentant l'état d'affichage d'une page : tri et pagination.
 - `UiMessageStack` : Objet contenant la pile des messages de l'action : erreurs de format et de surface (validation des contraintes et du caractère non null), il peut être passé au service et complété avec des messages d'erreur, de warning, d'info ou de succès globaux, par objet ou par champ
-- `FileInfoURI` : Permet de recevoir une uri de fichier. Nécessite de nommer le paramètre avec `@QueryParam`. Les URI de fichiers sont protégées dans la page (transformées), lors du retour sur le serveur on fait la traduction inverse.
+- `FileInfoURI` : Permet de recevoir une uri de fichier. Nécessite de nommer le paramètre avec `@QueryParam`. Les URI de fichiers sont protégées dans la page (transformées), lors du retour sur le serveur on fait la traduction inverse. La référence protégée cache l'identifiant réel du stockage, elle ne donne aucun droit sur le fichier : le service qui agit sur un fichier (rattachement à un objet, suppression) vérifie les droits de l'utilisateur.
 - `VFile` : Permet de recevoir un fichier. Nécessite de nommer le paramètre avec `@QueryParam`. Le fichier est temporaire et doit être persisté si besoin dans un service.
 - `Optional<AutreType>` : Permet de supporter les paramètres optionnels.
 
@@ -92,6 +92,14 @@ API du **ViewContext**
 - `getBoolean` : Récupère un Boolean du contexte
 - `getSelectedFacetValues` : Récupère la liste des facettes sélectionnées depuis l'IHM de la recherche à facette.
 
+### Mise à jour du contexte par les requêtes
+
+Le contexte est mis à jour par les envois de formulaire de la page (`vu:button-submit`, appels Ajax des composants), et seulement sur les champs que la page affiche en saisie. Un lien ne modifie pas le contexte : l'identifiant qu'il transmet se lit dans l'url (`@PathVariable`).
+
+`preInitContext`, appelé à la création du contexte pour les données communes aux pages d'un contrôleur, y publie des valeurs simples ou des copies, jamais l'instance partagée (l'utilisateur de la session, un objet d'un cache) : le contexte est un espace de travail modifié par les formulaires.
+
+Les contextes sont stockés dans un `kvStore` qui les sérialise (par exemple `kvStore.berkeley`, `kvStore.speedb`, `kvStore.redis`). Pour les contextes, `kvStore.delayedMemory`, qui garde les objets eux-mêmes sans copie, est réservé aux tests et au développement.
+
 ## IHM : Comment lire ?
 
 Comme nous l'avons déjà présenté, l'IHM est la composition de plusieurs briques : VueJS, Quasar, Thymeleaf et Vertigo-UI.
@@ -128,7 +136,7 @@ Pour une application Vue pure (SPA) sans rendu serveur Thymeleaf, Vertigo ne fou
 
 La documentation de Quasar sur [quasar.dev](https://quasar.dev/vue-components/)
 
-!> Vertigo-UI utilise Quasar **2.35.6** (Vue 3). La migration Quasar 1 → 2 concernait notamment `q-modal` → `q-dialog` (`QModal` est absent de Quasar 2). Pour l'upload de fichiers, ce n'est pas un changement d'API Quasar : `QUploader` existe bien dans Quasar 2 ; c'est le composant Vertigo-UI qui utilise désormais le composant maison `v-file-upload-quasar` (plutôt que `q-uploader` de Quasar).
+!> Vertigo-UI utilise Quasar **2** (Vue 3). La migration Quasar 1 → 2 concernait notamment `q-modal` → `q-dialog` (`QModal` est absent de Quasar 2). Pour l'upload de fichiers, ce n'est pas un changement d'API Quasar : `QUploader` existe bien dans Quasar 2 ; c'est le composant Vertigo-UI qui utilise désormais le composant maison `v-file-upload-quasar` (plutôt que `q-uploader` de Quasar).
 
 Les composants les plus courants sont :
 
@@ -142,7 +150,7 @@ Les composants les plus courants sont :
 - `q-knob`
 - `q-slider`
 
-> **Thèmes** : le thème d'un layout se choisit avec `useDsfr` (défaut `false`, disponible sur `vu:head` et `vu:head-meta`), qui charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`). Le paramètre `onlyDsfrStyle` (défaut `false`) est exclusif à `vu:head-meta` : il masque tous les CSS 3rd-party non-DSFR (y compris le CSS Quasar) — passé sur `vu:head`, il est sans effet. Le thème DSFR est complété par une famille de composants `vu:dsfr-*` (boutons, collections, inputs, layout, table), documentée dans la page [Écosystème UI](/extensions/ui-ecosystem).
+> **Thèmes** : le thème d'un layout se choisit avec `useDsfr` (défaut `false`, disponible sur `vu:head` et `vu:head-meta`), qui charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`). Le paramètre `onlyDsfrStyle` (défaut `false`) est exclusif à `vu:head-meta` : il masque tous les CSS 3rd-party non-DSFR (y compris le CSS Quasar) — passé sur `vu:head`, il est sans effet. Le thème DSFR est complété par une famille de composants `vu:dsfr-*` (boutons, collections, inputs, layout, table), décrite dans la partie [Composants Vertigo-UI DSFR](#composants-vertigo-ui-dsfr).
 
 ## Moteur de templating : Thymeleaf
 
@@ -233,6 +241,8 @@ Nécessite :
 <html xmlns:vu="http://www.morphbit.com/thymeleaf/component">
 ```
 
+Les composants Vertigo-UI DSFR (`vu:dsfr-*`) sont la déclinaison de ces composants pour le thème DSFR : voir [Composants Vertigo-UI DSFR](#composants-vertigo-ui-dsfr).
+
 ### Paramètres de composant
 - `abc_slot` : Permet de récupérer un `vu:slot` dans le body du tag appelant et de le placer dans le composant (Ex: `vu:table`)
 - `abc_attrs` : Agrégation de tous les paramètres préfixés par `abc_` passés lors de l'appel du composant. Ex: sur `vu:table` on peut passer l'attribut `tr_class`, le paramètre `class` (avec sa valeur) sera récupéré dans le composant par le paramètre `tr_attrs` pour le placer sur le tag `tr` interne. *Évite de prévoir tous les cas lors de la conception du composant.*
@@ -259,41 +269,41 @@ Un littéral texte contenant une expression (`th:url="'@{/commons/upload}'"`) do
 ### Composants Vertigo-UI : layout
 - `vu:page` : Composant obligatoire encadrant la zone sur laquelle VueJS est actif.
   - `content` : Le body du tag est conservé
-  - `vuiSsr` : **boolean** (défaut `false`). Si `true`, active le Server Side Rendering : le contenu de la page est posé dans un tag `<vertigo-ssr>` qui est remplacé par le rendu, le template Vue étant pré-compilé côté serveur par `VuejsSsrFilter` (conforme CSP). Si `false` : rendu classique côté client
+  - `vuiSsr` : **boolean** (défaut `false`), déprécié : la pré-compilation côté serveur des templates Vue qu'il demandait ne fonctionne pas avec Vue 3, ce paramètre n'a pas d'effet sur lequel s'appuyer. Les templates Vue des pages sont compilés dans le navigateur (voir [Compilation des templates VueJS](#compilation-des-templates-vuejs))
 - `vu:head` : Pose le tag head et les méta du head html
   - `title`* : Titre de la page
   - `content` : Le body du tag est conservé
-  - `vueJsVersion` : Version du VueJS chargé (défaut `3.5.46`)
-  - `axiosVersion` : Version de la librairie JS Axios chargée (défaut `1.21.1`)
+  - `vueJsVersion` : Version du VueJS chargé (défaut : la version la plus récente embarquée)
+  - `axiosVersion` : Version de la librairie JS Axios chargée (défaut : la version la plus récente embarquée)
   - `vuejsDevMode` : **boolean** (défaut `false`) : passe VueJS en mode dev — charge les builds non minifiés (`vue.global.js` au lieu de `vue.global.prod.js`, et `quasar.umd.js` au lieu de `quasar.umd.prod.js`) *(nous avons noté des bugs sur VueJS dans quelques cas qui n'apparaissent qu'en devMode)*
   - `vuiDevMode` : **boolean** (défaut `false`) : active le mode développeur pour les composants Vertigo-UI (il faut un serveur de dev Vite — `npm run dev`, port 3000 — qui distribue les modules source transformés à la volée)
-  - `vuiSsr` : **boolean** (défaut `false`) : Active le mode Server Side Rendering (le serveur Node.js est optionnel ; à défaut, la pré-compilation du template est assurée par le moteur Nashorn embarqué — `vue-template-compiler` browser.js) — charge `vertigo-ui-mpa-ssr.js` au lieu de `vertigo-ui-mpa.js`
-  - `vertigoUiVersion` : Version de Vertigo-UI, utilisée en cache-buster `?v=` sur les assets locaux (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (défaut `4.5.0`)
+  - `vuiSsr` : **boolean** (défaut `false`), déprécié, sans effet sur lequel s'appuyer (voir `vu:page`)
+  - `vertigoUiVersion` : Version de Vertigo-UI, utilisée en cache-buster `?v=` sur les assets locaux (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (défaut : la version de Vertigo-UI)
   - `useQuasar` : **boolean** (défaut `true`) : charge Quasar (CSS, script UMD, locale)
-  - `quasarVersion` : Version du Quasar chargé (défaut `2.35.6`)
-  - `robotoVersion` : Version de la police Roboto chargée (défaut `51` ; la valeur `null` ne charge pas Roboto)
-  - `fontAwesomeVersion` : Version de Font Awesome chargée (défaut `6.7.2` ; la valeur `null` ne charge pas Font Awesome)
-  - `useDsfr` : **boolean** (défaut `false`) : charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, servis depuis `3rdParty/dsfr/vue-dsfr@8.21.0/` : le dossier porte la version de vue-dsfr compilée avec les composants DSFR de Vertigo)
-  - `vueDsfrVersion` : Version de vue-dsfr du thème DSFR chargé (défaut `8.21.0`)
+  - `quasarVersion` : Version du Quasar chargé (défaut : la version la plus récente embarquée)
+  - `robotoVersion` : Version de la police Roboto chargée (défaut : la version la plus récente embarquée ; la valeur `null` ne charge pas Roboto)
+  - `fontAwesomeVersion` : Version de Font Awesome chargée (défaut : la version la plus récente embarquée ; la valeur `null` ne charge pas Font Awesome)
+  - `useDsfr` : **boolean** (défaut `false`) : charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, servis depuis `3rdParty/dsfr/vue-dsfr@<version>/` : le dossier porte la version de vue-dsfr compilée avec les composants DSFR de Vertigo)
+  - `vueDsfrVersion` : Version de vue-dsfr du thème DSFR chargé (défaut : la version la plus récente embarquée)
   - `useWysiwyg` : **boolean** : charge les assets de l'éditeur Vertigo-Wysiwyg (tiptap) — `vertigo-wysiwyg.css` + `vertigo-wysiwyg.umd.js` ; non chargé si non précisé
   - `additional_defer_libs_slot` : Slot pour injecter des scripts supplémentaires (deferred), posés après Quasar et avant l'UMD Vertigo-UI
 - `vu:head-meta` : Composant obligatoire posant les éléments **méta** du head (script js, css, ...)
-  - `vueJsVersion` : Version du VueJS chargé (défaut `3.5.46`)
-  - `axiosVersion` : Version de la librairie JS Axios chargée (défaut `1.21.1`)
+  - `vueJsVersion` : Version du VueJS chargé (défaut : la version la plus récente embarquée)
+  - `axiosVersion` : Version de la librairie JS Axios chargée (défaut : la version la plus récente embarquée)
   - `vuejsDevMode` : **boolean** (défaut `false`) : passe VueJS en mode dev — charge les builds non minifiés (`vue.global.js` au lieu de `vue.global.prod.js`, et `quasar.umd.js` au lieu de `quasar.umd.prod.js`) *(nous avons noté des bugs sur VueJS dans quelques cas qui n'apparaissent qu'en devMode)*
   - `vuiDevMode` : **boolean** (défaut `false`) : active le mode développeur pour les composants Vertigo-UI (il faut un serveur de dev Vite — `npm run dev`, port 3000 — qui distribue les modules source transformés à la volée)
-  - `vuiSsr` : **boolean** (défaut `false`) : Active le mode Server Side Rendering — charge `vertigo-ui-mpa-ssr.js` au lieu de `vertigo-ui-mpa.js`
-  - `vertigoUiVersion` : Version de Vertigo-UI, utilisée en cache-buster `?v=` sur les assets locaux (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (défaut `4.5.0`)
+  - `vuiSsr` : **boolean** (défaut `false`), déprécié, sans effet sur lequel s'appuyer (voir `vu:page`)
+  - `vertigoUiVersion` : Version de Vertigo-UI, utilisée en cache-buster `?v=` sur les assets locaux (vertigo-ui.css, vertigo-ui.umd.js, vertigo-ui-mpa, wysiwyg, DSFR) (défaut : la version de Vertigo-UI)
   - `useQuasar` : **boolean** (défaut `true`) : charge Quasar (CSS, script UMD, locale)
-  - `quasarVersion` : Version du Quasar chargé (défaut `2.35.6`)
+  - `quasarVersion` : Version du Quasar chargé (défaut : la version la plus récente embarquée)
   - `onlyDsfrStyle` : **boolean** (défaut `false`) : masque tous les CSS 3rd-party non-DSFR (Roboto, Material Icons, Font Awesome, Ionicons, Material Design Icons, Animate.css) ainsi que le CSS Quasar (les scripts JS Quasar restent chargés)
-  - `robotoVersion` : Version de la police Roboto chargée (défaut `51` ; la valeur `null` ne charge pas Roboto) — non chargé si `onlyDsfrStyle`
-  - `fontAwesomeVersion` : Version de Font Awesome chargée (défaut `6.7.2` ; la valeur `null` ne charge pas Font Awesome) — non chargé si `onlyDsfrStyle`
-  - `useDsfr` : **boolean** (défaut `false`) : charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, servis depuis `3rdParty/dsfr/vue-dsfr@8.21.0/` : le dossier porte la version de vue-dsfr compilée avec les composants DSFR de Vertigo)
-  - `vueDsfrVersion` : Version de vue-dsfr du thème DSFR chargé (défaut `8.21.0`)
+  - `robotoVersion` : Version de la police Roboto chargée (défaut : la version la plus récente embarquée ; la valeur `null` ne charge pas Roboto) — non chargé si `onlyDsfrStyle`
+  - `fontAwesomeVersion` : Version de Font Awesome chargée (défaut : la version la plus récente embarquée ; la valeur `null` ne charge pas Font Awesome) — non chargé si `onlyDsfrStyle`
+  - `useDsfr` : **boolean** (défaut `false`) : charge le thème DSFR (`vertigo-dsfr.css` + `vertigo-dsfr.umd.js`, servis depuis `3rdParty/dsfr/vue-dsfr@<version>/` : le dossier porte la version de vue-dsfr compilée avec les composants DSFR de Vertigo)
+  - `vueDsfrVersion` : Version de vue-dsfr du thème DSFR chargé (défaut : la version la plus récente embarquée)
   - `useWysiwyg` : **boolean** : charge les assets de l'éditeur Vertigo-Wysiwyg (tiptap) — `vertigo-wysiwyg.css` + `vertigo-wysiwyg.umd.js` ; non chargé si non précisé
   - `additional_defer_libs_slot` : Slot pour injecter des scripts supplémentaires (deferred), posés après Quasar et avant l'UMD Vertigo-UI
-  > Vertigo-UI embarque deux versions de Vue, Quasar, axios et vue-dsfr : celle par défaut et la précédente (Vue `3.5.46` / `3.5.39`, Quasar `2.35.6` / `2.21.1`, axios `1.21.1` / `1.18.1`, vue-dsfr `8.21.0` / `8.17.0`, les deux compilées avec les mêmes composants DSFR de Vertigo). La version précédente permet de décaler la montée de version d'une application, les autres valeurs de `vueJsVersion`, `quasarVersion`, `axiosVersion` et `vueDsfrVersion` ne correspondent à aucun fichier embarqué.
+  > Vertigo-UI embarque la version par défaut de Vue, Quasar, axios, vue-dsfr, Roboto et Font Awesome, et des versions précédentes pour faciliter la transition (voir le `CHANGES.md` de vertigo-libs ; celles de vue-dsfr sont compilées avec les mêmes composants DSFR de Vertigo). Une version précédente permet de décaler la montée de version d'une application, les autres valeurs de `vueJsVersion`, `quasarVersion`, `axiosVersion`, `vueDsfrVersion`, `robotoVersion` et `fontAwesomeVersion` ne correspondent à aucun fichier embarqué.
   <!-- source : head.html:1-89 — params exhaustifs extraits du fragment -->
 - `vu:form` : Pose un formulaire et référence le contexte de page associé
   - `content` : Le body du tag est conservé
@@ -494,10 +504,12 @@ Les composants en **Edit** gèrent également nativement les messages d'erreurs 
   - `field`* : Nom du champ
   - `label` : Surcharge du label
   - `list`* : Nom de la liste du contexte
-  - `valueField` : Nom du champ de la liste utilisée comme valeur, à affecter dans l'objet
-  - `labelField` : Nom du champ de la liste utilisée comme label
+  - `valueField` : Nom du champ de la liste utilisé comme valeur, à affecter dans l'objet, et affiché dans les tags (par défaut le champ d'affichage de la liste)
+  - `minQueryLength` : Nombre de caractères saisis avant d'interroger le WebService (par défaut `2`, avec `staticData="false"`)
   - `componentId` : id du composant VueJS
-  - `staticData` : Indique si les données sont statiques (ou issues d'un WebService `@{/autocomplete/_searchFullText}`)
+  - `staticData` : `true` par défaut : la liste du contexte est envoyée dans la page et filtrée dans le navigateur ; `false` : les valeurs sont cherchées pendant la saisie par le WebService `@{/autocomplete/_searchFullText}`
+  - `filterFunction` : Fonction JavaScript qui filtre les éléments de la liste proposés (avec les données statiques)
+  - `required` : Surcharge du caractère obligatoire
   - `label_attrs` : Liste des attributs à ajouter sur le label (tag `<q-field>`)
   - `input_attrs` : Liste des attributs à ajouter sur le champ de saisie (tag `<q-select>`)
 - `vu:fileupload` : Composant d'ajout de fichier (contrairement aux autres composants de saisie, l'id du fichier n'est pas stocké dans un objet métier)
@@ -662,6 +674,59 @@ Les composants en **Edit** gèrent également nativement les messages d'erreurs 
    - btn_attrs : liste des attributs à ajouter sur le bouton « … » (tag `<q-btn>`)
    - les boutons du groupe sont des composants `vu:` (`vu:button`, `vu:button-link`…) : ils reçoivent les classes de visibilité par taille d'écran. Un bouton écrit directement (`<q-btn>`) ne les reçoit pas : il reste affiché en ligne à toutes les tailles, et il est répété dans le menu « … » quand son rang l'y place
 
+## Composants Vertigo-UI DSFR
+
+Les composants `vu:dsfr-*` rendent les composants du DSFR : ceux de vue-dsfr et les composants DSFR de Vertigo (voir [Écosystème UI](/extensions/ui-ecosystem)). Ils s'utilisent avec le thème DSFR, chargé par le paramètre `useDsfr` de `vu:head` / `vu:head-meta`, et suivent les mêmes conventions que les composants Vertigo-UI : paramètres, slots, attributs `*_attrs`, fragments `-edit` / `-read` des champs de saisie.
+
+Une page DSFR utilise aussi les composants Vertigo-UI qui ne dépendent pas du thème : `vu:page`, `vu:head`, `vu:head-meta`, `vu:form`, `vu:content`, `vu:slot`, `vu:content-slot`, `vu:include-data` (et ses variantes), `vu:utext`, `vu:search`, `vu:field-read`.
+
+Composants disponibles :
+- layout : `vu:dsfr-accordion`, `vu:dsfr-accordions-group`, `vu:dsfr-block`, `vu:dsfr-breadcrumb`, `vu:dsfr-breadcrumb-el`, `vu:dsfr-card`, `vu:dsfr-dialog`, `vu:dsfr-grid`, `vu:dsfr-grid-cell`, `vu:dsfr-grid-break`, `vu:dsfr-header`, `vu:dsfr-header-nav-item`, `vu:dsfr-header-nav-item-menu`, `vu:dsfr-header-quick-link`, `vu:dsfr-header-skip-link`, `vu:dsfr-messages`, `vu:dsfr-modal`, `vu:dsfr-tab`, `vu:dsfr-tab-list`, `vu:dsfr-tabnav`, `vu:dsfr-tabnav-list`
+- inputs : `vu:dsfr-label`, `vu:dsfr-text-field`, `vu:dsfr-text-area`, `vu:dsfr-autocomplete`, `vu:dsfr-checkbox`, `vu:dsfr-checkbox-multiple`, `vu:dsfr-select`, `vu:dsfr-select-multiple`, `vu:dsfr-radio`, `vu:dsfr-date`, `vu:dsfr-datetime`, `vu:dsfr-slider`, `vu:dsfr-geolocation`, `vu:dsfr-v-fileupload`, `vu:dsfr-v-fileupload-dropzone`
+- collections : `vu:dsfr-facets`
+- tables : `vu:dsfr-table`, `vu:dsfr-column`, `vu:dsfr-column-header`
+- boutons et menus : `vu:dsfr-button`, `vu:dsfr-button-link`, `vu:dsfr-button-submit`, `vu:dsfr-button-submit-confirm`, `vu:dsfr-action`, `vu:dsfr-action-group`, `vu:dsfr-list-actions-item`, `vu:dsfr-menu`, `vu:dsfr-menu-link`, `vu:dsfr-header-menu`
+
+### Composants Vertigo-UI DSFR : tables
+- `vu:dsfr-table` : Génère un tableau DSFR (composant Vue `dsfr-custom-data-table`). Lors du rendu d'une cellule, l'attribut VueJS `cell` donne l'objet de la ligne courante.
+  - list : clé de la liste dans le contexte de vue
+  - componentId : identifiant de l'état du composant (obligatoire)
+  - title : titre du tableau (`title` ou `v-title` obligatoire)
+  - v-title : titre du tableau (variante réactive VueJS)
+  - subtitle : sous-titre affiché sous le titre
+  - v-subtitle : sous-titre (variante réactive VueJS)
+  - dontUseHeading : **boolean** le titre n'est pas un titre de section (`h1` à `h6` selon l'imbrication des blocs)
+  - noHeader : **boolean** masque l'en-tête (titre, sous-titre, `top_left_slot` et `top_right_slot`)
+  - selectable : **boolean** lignes sélectionnables (défaut `false`)
+  - pagination : **boolean** pagination (défaut `true`)
+  - rowKey : champ identifiant des lignes (défaut : l'id de la liste)
+  - rowsPerPage : nombre de lignes par page (défaut `10`)
+  - sortUrl : url du tri côté serveur (exclusif avec `sortBy`)
+  - sortBy : champ de tri initial, côté client
+  - descending : **boolean** tri initial décroissant (avec `sortBy`)
+  - noResultLabel : libellé d'une liste vide (défaut `Aucun résultat`)
+  - top_left_slot : slot au-dessus du tableau, à gauche
+  - top_right_slot : slot au-dessus du tableau, à droite
+  - actions_slot : slot des actions de chaque ligne, dans une dernière colonne
+  - header_slot : slot du contenu des cellules d'en-tête
+  - display_actions_slot : slot des actions qui modifient l'affichage du tableau (choix des colonnes...), placé dans le pied, à côté du nombre de lignes par page ; affiché aussi sans pagination
+  - table_slot : contenu passé tel quel au composant Vue (ses slots `<template #...>`)
+  - table_attrs : tous les autres attributs. Posés sur le `<dsfr-custom-data-table>`
+
+  > Le pied du tableau suit le tableau du DSFR : une zone de début (nombre de lignes, nombre de lignes par page, actions d'affichage) et une zone centrale (numéro de page, pagination).
+- `vu:dsfr-column`
+  - list
+  - field
+  - name
+  - hide-label
+  - label
+  - align
+  - sortable
+  - sortField
+  - datetimeFormat
+  - class
+  - td_attrs
+
 ## Composants VueJS Vertigo-UI
 
 - `vueData`
@@ -800,13 +865,17 @@ Le module vertigo-ui ne dispose pas de `XxxFeatures.java` dédié. Les composant
 | `KVSessionDataStoreFactory` | Fabricant de stockage de sessions Jetty |
 | `KVSessionDataStore` | Stockage des sessions Jetty via KVStore |
 
-### VueJS SSR
+### Compilation des templates VueJS
+
+Les pages Vertigo-UI compilent leurs templates Vue dans le navigateur, à l'affichage de la page : c'est pourquoi la CSP d'une application Vertigo-UI, écrite par le projet (`cspPattern` du `ContentSecurityPolicyFilter`), doit autoriser `'unsafe-eval'` dans `script-src`.
+
+Les classes `VuejsSsrFilter`, `VuejsSsrServletResponseWrapper` et `VuejsSsrResponseStream`, qui pré-compilaient ces templates côté serveur (paramètre `vuiSsr`), ne fonctionnent pas avec Vue 3 et sont dépréciées.
 
 | Classe | Description |
 |---|---|
-| `VuejsSsrFilter` | Filtre Servlet pour le Server-Side Rendering VueJS |
-| `VuejsSsrServletResponseWrapper` | Wrapper de la réponse HTTP SSR |
-| `VuejsSsrResponseStream` | Flux de sortie du rendu SSR |
+| `VuejsSsrFilter` | Filtre Servlet de pré-compilation des templates VueJS côté serveur (déprécié) |
+| `VuejsSsrServletResponseWrapper` | Wrapper de la réponse HTTP de ce filtre (déprécié) |
+| `VuejsSsrResponseStream` | Flux de sortie de ce filtre (déprécié) |
 | `UnAutoCloseTagsFilter` | Filtre pour corriger les tags ouverts en double |
 
 ### Exceptions

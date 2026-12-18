@@ -4,7 +4,7 @@ The Vertigo platform UI ecosystem consists of four libraries integrating with th
 
 ## Library `vertigo-ui-vuejs` — Advanced Vue 3 Components
 
-Base library (package `@vertigo-io/vertigo-ui-vuejs` v4.3.0) provides ready-to-use Vue 3 components built on Quasar and OpenLayers.
+Base library (package `@vertigo-io/vertigo-ui-vuejs`) provides ready-to-use Vue 3 components built on Quasar and OpenLayers.
 
 Plugin installs via `Vue.use(VertigoUi, { axios: ... })` and exposes:
 - 15 global components (prefix `v-`)
@@ -50,7 +50,7 @@ Components make HTTP calls via the `axios` instance provided during plugin insta
 
 ## Library `vertigo-ui-dsfr` — French Design System
 
-DSFR library (package `vertigo-dsfr` v4.3.0) integrates the French State Design System (`@gouvfr/dsfr` 1.12.1 + `@gouvminint/vue-dsfr` 8.6.0) within Vertigo.
+DSFR library (package `vertigo-dsfr`) integrates the French State Design System (`@gouvfr/dsfr` + `@gouvminint/vue-dsfr`) within Vertigo.
 
 It installs the `VueDsfr` plugin (exposing all standard DSFR components), then adds custom components adapted for Vertigo usage:
 
@@ -63,7 +63,7 @@ It installs the `VueDsfr` plugin (exposing all standard DSFR components), then a
 | `DsfrHeaderMenu` | Advanced component | Dropdown menu in header |
 | `DsfrCustomHeader` | Override | Custom DSFR header with logo, service title, burger menu |
 | `DsfrCustomHeaderMenuLinks` | Override | Header links |
-| `DsfrCustomDataTable` | Override | DSFR table with sort, pagination, selection |
+| `DsfrCustomDataTable` | Override | DSFR table with sort, pagination, selection ; footer with the zones of the DSFR, slot `display-actions` for the actions on the display of the table |
 | `DsfrCustomCheckbox` | Override | DSFR checkbox with label |
 | `DsfrCustomSelect` | Override | DSFR single select |
 | `DsfrButtonTooltip` | Utility | Button with DSFR tooltip |
@@ -87,7 +87,7 @@ In a Vertigo application, the DSFR theme is activated by using `<dsfr-*-html>` c
 
 ## Library `vertigo-ui-wysiwyg` — Rich Text Editor
 
-WYSIWYG library (package `vertigo-wysiwyg` v2.12.0) provides a `<v-wysiwyg>` component based on TipTap (v2.12.0) for rich text editing.
+WYSIWYG library (package `vertigo-wysiwyg`) provides a `<v-wysiwyg>` component based on TipTap for rich text editing.
 
 | Tag | Role |
 |-----|------|
@@ -102,22 +102,11 @@ TipTap extensions enabled:
 
 Usage in vertigo-ui module: include compiled `vertigo-wysiwyg.*.js` file and use `<vu:wysiwyg>` tag in Thymeleaf templates, or `<v-wysiwyg>` in Vue components.
 
-## Library `vertigo-ui-server-ssr` — Server-Side Rendering
+## Library `vertigo-ui-server-ssr` — Templates pre-compilation (deprecated)
 
-SSR library (package `@vertigo-io/vertigo-ui-server-ssr` v3.5.0) enables server-side rendering of VueJS components in a Vertigo application.
+The `@vertigo-io/vertigo-ui-server-ssr` library is a Node.js server (Express and `vue-template-compiler`) which pre-compiled the Vue templates of the pages on the server side, for the `VuejsSsrFilter` filter of vertigo-ui (`vuiSsr` parameter). It relies on the template compiler of Vue 2 and does not work with Vue 3: it is deprecated, like the `vuiSsr` parameter and this filter.
 
-Based on Node.js with Express and `vue-template-compiler`, it provides an Express server that compiles Vue templates server-side for initial HTML rendering (useful for SEO and initial display time).
-
-`index.js` exposes an Express middleware that:
-1. Receives HTML request from Java server (Javalin/Spring)
-2. Compiles Vue templates server-side
-3. Returns rendered HTML with injected data
-
-### Integration
-
-As a Maven dependency of the application, SSR is automatically activated by the vertigo-ui module. No manual configuration is needed in most cases. Node.js server runs in parallel with the Java server and communicates via internal HTTP.
-
-vertigo-ui module orchestrates hybrid rendering: HTML structure (Thymeleaf) is rendered server-side, then VueJS components hydrate the application client-side. SSR sends a complete first HTML render to the browser, reducing perceived display time.
+Vertigo-UI applications compile their Vue templates in the browser: this is why the CSP of a Vertigo-UI application must allow `'unsafe-eval'` in `script-src` (see [VueJS templates compilation](/en/extensions/ui#vuejs-templates-compilation)).
 
 ## For Experts
 
@@ -141,12 +130,12 @@ Each library uses Vite to compile its components:
 
 ### External dependencies by library
 
-| Library | Critical Dependencies | Versions |
-|-------------|----------------------|----------|
-| vertigo-ui-vuejs | Quasar, Vue 3, OpenLayers, d3-color, lodash.debounce | Q 2.18.1, Vue 3.5.17, OL 10.6.1 |
-| vertigo-ui-dsfr | DSFR, VueDSFR, Autocomplete-Trevor, Vue 3 | DSFR 1.12.1, VueDSFR 8.6.0 |
-| vertigo-ui-wysiwyg | TipTap, Vue 3 | TipTap 2.12.0, Vue 3.5.13 |
-| vertigo-ui-server-ssr | Express, vue-template-compiler | Express 4.17.2, VTC 2.7.14 |
+| Library | Critical Dependencies |
+|-------------|----------------------|
+| vertigo-ui-vuejs | Quasar, Vue 3, OpenLayers, d3-color, lodash.debounce |
+| vertigo-ui-dsfr | DSFR, VueDSFR, Autocomplete-Trevor, Vue 3 |
+| vertigo-ui-wysiwyg | TipTap, Vue 3 |
+| vertigo-ui-server-ssr | Express, vue-template-compiler |
 
 ### YAML Configuration vertigo-ui with extensions
 

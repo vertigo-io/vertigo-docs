@@ -420,11 +420,11 @@ Le plugin `LogExceptionsHandlerPlugin` est activé par défaut, sans paramètre 
 Le rate limiting permet de limiter le nombre d'appels autorisés sur une fenêtre de temps glissante.
 
 Les adresses localhost (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) figurent dans l'ensemble `USER_EXCLUDED_IPS` : elles sont ignorées lorsqu'elles sont lues dans les headers (`X-Forwarded-For` / en-tête custom) — protection contre le spoofing. Il ne s'agit **pas** d'une exemption du rate limiting.
-<!-- source : RateLimitingManagerImpl.java:L66 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader -->
+<!-- source : UserIpUtil.java:L37 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader (RateLimitingManager et handler des web services) -->
 
 Deux features distinctes sont disponibles :
 
-- `webservices.rateLimiting` : active le handler `RateLimitingWebServiceHandlerPlugin` (stack index 100, compteur en mémoire) avec les paramètres `windowSeconds` (défaut `300`) et `limitValue` (défaut `150`)
+- `webservices.rateLimiting` : active le handler `RateLimitingWebServiceHandlerPlugin` (stack index 100, compteur en mémoire) avec les paramètres `windowSeconds` (défaut `300`), `limitValue` (défaut `150`) et `useHeaderUserIp` (nom d'un en-tête posé par le CDN, type `True-Client-Ip`, où lire l'adresse d'un utilisateur anonyme)
 - `rateLimiting` : active le composant `RateLimitingManager` (implémentation `RateLimitingManagerImpl`) avec les paramètres du tableau ci-dessous
 <!-- source : RateLimitingWebServiceHandlerPlugin.java:L53, L55-56, L83-95 -->
 <!-- source : VegaFeatures.java:L89-94 -->
@@ -441,7 +441,7 @@ Deux features distinctes sont disponibles :
 | `insertHeaders` | `Optional<Boolean>` | `true` (pose les headers `X-Rate-Limit-Limit` / `X-Rate-Limit-Remaining` / `X-Rate-Limit-Reset`) |
 | `useForwardedFor` | `Optional<Boolean>` | `false` (la première adresse de l'en-tête : le premier proxy géré par l'équipe applicative doit l'écraser ; derrière un CDN qui y ajoute, préférer `useHeaderUserIp` avec l'en-tête posé par le CDN) |
 | `useHeaderUserIp` | `Optional<String>` | — (nom d'un en-tête custom, type `True-Client-Ip`) |
-| `useUserIp` | `Optional<Boolean>` | `true` (sinon `sessionId`, sinon `anonymous`) |
+| `useUserIp` | `Optional<Boolean>` | `true` (sinon `sessionId`, sinon `anonymous` : tous les anonymes partagent alors un compteur) |
 | `logEveryXRequests` | `Optional<Integer>` | `100` |
 | `banishSeconds` | `Optional<Long>` | `1800` |
 | `banishRepeaterMult` | `Optional<Double>` | `2` |
@@ -451,7 +451,9 @@ Deux features distinctes sont disponibles :
 
 <!-- source : RateLimitingManagerImpl.java:L130-184 -->
 
-Le backend de stockage de la feature `rateLimiting` est fourni par l'une des features stores associées : `rateLimiting.redis` (Redis, compatible cluster) ou `rateLimiting.mem` (mémoire locale) — cf. section *RateLimiting* de la partie *Pour les experts*.
+Une adresse IPv6 est comptée par son préfixe /64 : `getBanishments` la liste et `cancelBanishment` la prend sous cette forme (`2001:db8:1:2:0:0:0:0/64`). La liste blanche compare les adresses exactes.
+
+Le backend de stockage de la feature `rateLimiting` est fourni par l'une des features stores associées : `rateLimiting.redis` (Redis, compatible cluster) ou `rateLimiting.mem` (mémoire locale ; son paramètre `windowSeconds`, défaut `300`, vaut au plus celui de la feature `rateLimiting`) — cf. section *RateLimiting* de la partie *Pour les experts*.
 <!-- source : VegaFeatures.java:L96-108 -->
 
 ## Pour les experts
@@ -467,7 +469,7 @@ Le backend de stockage de la feature `rateLimiting` est fourni par l'une des fea
 
 | Service | Feature | Route | Description |
 |---|---|---|---|
-| `HealthcheckWebServices` | `webservices.healthcheck` | Auto-généré | Endpoint de supervision de la plateforme |
+| `HealthcheckWebServices` | `webservices.healthcheck` | Auto-généré | Endpoint de supervision de la plateforme (URL à filtrer par le réseau) ; un contrôle qui n'est pas vert garde son statut, avec le message `KO`, son détail est dans les logs |
 | `CatalogWebServices` | `webservices.catalog` | Auto-généré | Catalogue des webservices (métadonnées, définitions) |
 
 ### WebServiceClient (Proxy)
@@ -477,6 +479,8 @@ La feature `webservices.proxyclient` active l'`AmplifierMethod` `WebServiceClien
 Les valeurs des `@PathParam` et `@QueryParam` sont encodées selon la RFC 3986 (UTF-8, encodage `%XX`) : l'espace devient `%20` et les caractères qui ont un sens dans une URL (`+`, `&`, `=`, `/`, `?`...) sont encodés, ils sont donc transmis comme des données. Cet encodage est compris par tous les serveurs : les serveurs Java (Vertigo, servlet, Spring) comme les API REST qui décodent strictement l'URL, et pour lesquelles un `+` reste un plus.
 
 !> Les valeurs se passent **en clair** au proxy : une valeur déjà encodée serait encodée une seconde fois (`%20` devient `%2520`) et le serveur recevrait le texte `%20`.
+
+Un `@PathParam` `null`, vide, `.` ou `..` est refusé avant l'envoi : un segment de chemin vide ou relatif désignerait une autre ressource.
 
 ### HandlerChain — Architecture interne
 
@@ -567,13 +571,13 @@ Deux mécanismes indépendants limitent le débit des appels :
 
 | Mécanisme | Feature | Ce qu'il limite | Compteur |
 |---|---|---|---|
-| `RateLimitingWebServiceHandlerPlugin` (handler, stack index 100) | `webservices.rateLimiting` (`windowSeconds`, défaut `300` ; `limitValue`, défaut `150`) | tous les webservices Vega | en mémoire, propre à chaque nœud ; par session utilisateur, à défaut par IP et user-agent ; fenêtre fixe, remise à zéro toutes les `windowSeconds` |
+| `RateLimitingWebServiceHandlerPlugin` (handler, stack index 100) | `webservices.rateLimiting` (`windowSeconds`, défaut `300` ; `limitValue`, défaut `150` ; `useHeaderUserIp`) | tous les webservices Vega | en mémoire, propre à chaque nœud ; par session d'un utilisateur authentifié, à défaut par adresse du client (`getRemoteAddr()`) : derrière un proxy, l'application doit voir l'adresse du client (par exemple `RemoteIpValve` sous Tomcat), sinon les anonymes partagent un compteur ; derrière un CDN qui pose l'adresse du client dans un en-tête (type `True-Client-Ip`), `useHeaderUserIp` donne cet en-tête, lu seulement si l'application n'est joignable qu'au travers du CDN ; fenêtre fixe, remise à zéro toutes les `windowSeconds` |
 | `RateLimitingManager` (`RateLimitingManagerImpl`) | `rateLimiting`, avec un stockage : `rateLimiting.mem` (mémoire locale, non partagée) ou `rateLimiting.redis` (Redis, partagé entre les nœuds) | ce qui l'appelle : le filtre servlet `RateLimitingFilter`, l'intercepteur `RateLimitingHandlerInterceptor` des controllers Vertigo-UI, ou le code applicatif | selon le stockage ; paramètres : voir *Paramètres de la feature `rateLimiting`* |
 
 Le handler n'utilise pas le `RateLimitingManager` : les paramètres de la feature `rateLimiting` et le stockage Redis ne s'appliquent pas aux webservices limités par `webservices.rateLimiting`. Le handler renvoie les en-têtes `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` et `X-Rate-Limit-Reset`, et rejette l'appel au-delà de la limite (`TooManyRequestException`).
 
 Les adresses localhost (`127.0.0.1`, `[0:0:0:0:0:0:0:1]`) sont ignorées comme **source d'IP utilisateur issue des headers** (`X-Forwarded-For` / en-tête custom) — protection contre le spoofing ; elles ne sont **pas** exemptées du rate limiting.
-<!-- source : RateLimitingManagerImpl.java:L66 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader -->
+<!-- source : UserIpUtil.java:L37 — USER_EXCLUDED_IPS, utilisé uniquement dans obtainUserIpFromHeader (RateLimitingManager et handler des web services) -->
 
 ### Debug
 
