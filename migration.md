@@ -30,6 +30,8 @@
 
 # from 4.5.0 to 4.6.0
 
+[**Renaming tool**](https://raw.githubusercontent.com/vertigo-io/vertigo-tools/main/migration-tools/update-renaming-tool.xml) _(beta)_ : target `4.5.0 to 4.6.0` (`AuthorizationManagerImpl.findSecuredEntity` to `AuthorizationUtil`, `WebAuthenticationManagerImpl.isJsonRequest` to `WebAuthenticationUtil`, the social message key `TEMPO_MAIL_ADDRESS_MAIL_INVALID`)<br/>
+
 * **[Ui] Stricter update of the view context by the requests : only a form post (POST, PUT, PATCH or DELETE carrying its `CTX`) updates the view context, and only on the fields rendered as editable by the last rendered page.** The `vu:` input components register these fields : the forms built with them need no change. Check in your project :
   - a link or a GET that sends view context values (`vContext[...]` parameters) is refused (403) : send them with a form post, or read the value as a request parameter (`@RequestParam`, `@PathVariable`) ;
   - a value posted for a field that the last page does not render as editable (a field filled by your own JavaScript, a field of another mode of the page) is refused (403) : render it with an input component, or with `vu:include-data` and `modifiable="true"` ;
@@ -58,8 +60,8 @@
 * **[Account] A security rule `!=` on a security key with several values for a user is true when the field is none of these values** (it was true when the field differed from one of them).
 * **[Account] The security rules `>` and `>=` on an ENUM dimension include the last value of the dimension** : check the rules written with the former result in mind. A rule selecting no value of the dimension (`>` on its last value, `<` on its first one) gives no access, in the searches and the criteria.
 * **[Account] A search without a user session, or without the authorization of the operation, finds no document** : the filter of `getSearchSecurity` matches nothing.
-* **[Account] `AuthorizationManagerImpl.findSecuredEntity(dataDefinition)` moves to `AuthorizationUtil.findSecuredEntity(dataDefinition)`.**
-* **[Vega] `WebAuthenticationManagerImpl.isJsonRequest(request)` moves to `WebAuthenticationUtil.isJsonRequest(request)`.**
+* **[Account] `AuthorizationManagerImpl.findSecuredEntity(dataDefinition)` moves to `AuthorizationUtil.findSecuredEntity(dataDefinition)`.** (included in renaming tool)
+* **[Vega] `WebAuthenticationManagerImpl.isJsonRequest(request)` moves to `WebAuthenticationUtil.isJsonRequest(request)`.** (included in renaming tool)
 
 * [Core] `FileUtil.checkUserFileName` (and the new `FileUtil.isUserFileName`) refuses an empty name, a name starting with `.` and a name holding `:` : if you check the name of a file sent by a user with it, such a name (`.env`, `10:30.pdf`) is now refused.
 * [Core] `FileUtil.copy` leaves no partial file when the copy fails : the file is removed and the error of the copy is thrown.
@@ -99,7 +101,7 @@
 * [Vega] Two `CacheControlFilter` (or `HeaderControlFilter`) on urls covering each other : the first one sets the headers, the second one replaces them with `force-override`.
 * [Vega] `CompressionFilter` refuses a compressed request body beyond a compression ratio of 250 or beyond 100 MB once decompressed.
 
-* [Social] The message key `TEMPO_MAIL_ADRESS_MAIL_INVALID` is renamed `TEMPO_MAIL_ADDRESS_MAIL_INVALID` : rename it if your project overrides it.
+* [Social] The message key `TEMPO_MAIL_ADRESS_MAIL_INVALID` is renamed `TEMPO_MAIL_ADDRESS_MAIL_INVALID` : rename it if your project overrides it. (included in renaming tool)
 
 * **[Connectors] neo4j-java-driver 6 : on the `Driver` given by `Neo4JConnector`, `Session.readTransaction` / `writeTransaction` are removed, replaced by `executeRead` / `executeWrite`.** Their callback receives a `TransactionContext` : it runs the queries, the driver commits the transaction when the callback returns.
   ```java
